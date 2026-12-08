@@ -1069,8 +1069,7 @@
 				addAction("BACK TO TOWN", "town", false);
 			} else if (state.screen === "boss-intro") {
 				if (state.bossIntroFrame < BOSS_REVEAL_FRAMES.length - 1) {
-					addAction("NEXT FRAME (" + (state.bossIntroFrame + 2) + "/4)",
-						"boss-reveal", false);
+					addAction("NEXT FRAME", "boss-reveal", false);
 					addAction("SKIP REVEAL", "boss-skip", false);
 				} else {
 					addAction("BEGIN BOSS FIGHT", "boss-reveal", false);
