@@ -1,0 +1,1112 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="color-scheme" content="light">
+	<meta name="theme-color" content="#ffffff">
+	<title>DARKHIDE</title>
+	<style>
+		* {
+			box-sizing: border-box;
+		}
+
+		html {
+			background: #fff;
+			color: #000;
+			font-family: Georgia, "Times New Roman", serif;
+			font-size: 19px;
+			line-height: 1.5;
+			height: 100%;
+			overflow: hidden;
+		}
+
+		body {
+			height: 100%;
+			margin: 0;
+			overflow: hidden;
+			padding: 0 14px;
+		}
+
+		main {
+			display: flex;
+			flex-direction: column;
+			height: 100vh;
+			height: 100dvh;
+			margin: 0 auto;
+			max-width: 460px;
+			overflow: hidden;
+		}
+
+		header {
+			flex: 0 0 auto;
+			margin: 2px 0 8px;
+			text-align: center;
+		}
+
+		h1 {
+			font-size: 29px;
+			letter-spacing: 0.14em;
+			line-height: 1.2;
+			margin: 0;
+		}
+
+		header hr {
+			border: 0;
+			border-top: 2px solid #000;
+			margin: 6px auto 0;
+			width: 62%;
+		}
+
+		#status {
+			border-bottom: 1px solid #000;
+			font-family: Arial, sans-serif;
+			font-size: 15px;
+			font-weight: bold;
+			flex: 0 0 auto;
+			line-height: 1.35;
+			margin: 0 0 8px;
+			padding: 0 0 6px;
+			white-space: pre-line;
+		}
+
+		section {
+			display: flex;
+			flex: 1 1 auto;
+			flex-direction: column;
+			min-height: 0;
+			overflow: hidden;
+		}
+
+		h2 {
+			flex: 0 0 auto;
+			font-size: 22px;
+			line-height: 1.25;
+			margin: 8px 0 4px;
+		}
+
+		#copy {
+			flex: 0 0 auto;
+		}
+
+		#copy p {
+			margin: 3px 0;
+		}
+
+		#log {
+			border-top: 1px solid #000;
+			flex: 1 1 auto;
+			margin-top: 8px;
+			min-height: 0;
+			overflow: hidden;
+			padding-top: 6px;
+		}
+
+		#log p {
+			line-height: 1.25;
+			margin: 3px 0;
+		}
+
+		#actions {
+			flex: 0 0 auto;
+			margin-top: 8px;
+		}
+
+		button {
+			-webkit-appearance: none;
+			appearance: none;
+			background: #fff;
+			border: 2px solid #000;
+			border-radius: 0;
+			color: #000;
+			display: block;
+			font-family: Arial, sans-serif;
+			font-size: 18px;
+			font-weight: bold;
+			line-height: 1.15;
+			margin: 0 0 6px;
+			min-height: 48px;
+			padding: 8px;
+			text-align: center;
+			width: 100%;
+		}
+
+		#actions.compact {
+			display: flex;
+			flex-wrap: wrap;
+		}
+
+		#actions.compact button {
+			font-size: 15px;
+			width: 48%;
+			margin-right: 4%;
+		}
+
+		#actions.compact button:nth-child(2n) {
+			margin-right: 0;
+		}
+
+		button:focus {
+			outline: 4px solid #000;
+			outline-offset: 2px;
+		}
+
+		button:disabled {
+			border-style: dashed;
+			color: #666;
+		}
+
+		#notice {
+			border-top: 1px solid #000;
+			font-family: Arial, sans-serif;
+			font-size: 14px;
+			flex: 0 0 auto;
+			margin: 4px 0 0;
+			padding-top: 5px;
+		}
+
+		#save-button {
+			flex: 0 0 auto;
+			font-size: 17px;
+			margin: 2px 0 0;
+			min-height: 42px;
+		}
+
+		#save-button[hidden],
+		#status[hidden] {
+			display: none;
+		}
+
+		@media (max-height: 700px) {
+			body {
+				padding: 0 10px;
+			}
+
+			header {
+				margin-bottom: 4px;
+			}
+
+			h1 {
+				font-size: 25px;
+			}
+
+			header hr {
+				margin-top: 3px;
+			}
+
+			#status {
+				font-size: 13px;
+				margin-bottom: 4px;
+				padding-bottom: 4px;
+			}
+
+			h2 {
+				font-size: 19px;
+				margin-top: 4px;
+			}
+
+			#copy {
+				font-size: 16px;
+				line-height: 1.25;
+			}
+
+			#log {
+				margin-top: 4px;
+				padding-top: 3px;
+			}
+
+			#log p {
+				font-size: 16px;
+				line-height: 1.1;
+				margin: 2px 0;
+			}
+
+			#actions {
+				margin-top: 4px;
+			}
+
+			button {
+				font-size: 16px;
+				min-height: 42px;
+				margin-bottom: 4px;
+				padding: 6px;
+			}
+
+			#actions.compact button {
+				font-size: 14px;
+			}
+
+			#save-button {
+				font-size: 15px;
+				min-height: 38px;
+			}
+		}
+
+		@media (max-height: 560px) {
+			#status {
+				display: none;
+			}
+		}
+	</style>
+</head>
+<body>
+	<main>
+		<header>
+			<h1>DARKHIDE</h1>
+			<hr>
+		</header>
+
+		<p id="status" hidden></p>
+		<section aria-live="polite" aria-atomic="true">
+			<h2 id="scene-title"></h2>
+			<div id="copy"></div>
+			<div id="log"></div>
+		</section>
+		<div id="actions"></div>
+		<button id="save-button" type="button" hidden>Save game</button>
+		<p id="notice" role="status" hidden></p>
+	</main>
+
+	<script>
+	(function () {
+		"use strict";
+
+		var SAVE_KEY = "darkhide-kindle-save-v1";
+		var SAVE_VERSION = 1;
+		var DUNGEON_COUNT = 6;
+		var state = null;
+		var noticeText = "";
+		var storageAvailable = false;
+		var storageError = "";
+		var sceneTitle = document.getElementById("scene-title");
+		var copy = document.getElementById("copy");
+		var log = document.getElementById("log");
+		var actions = document.getElementById("actions");
+		var status = document.getElementById("status");
+		var notice = document.getElementById("notice");
+		var saveButton = document.getElementById("save-button");
+
+		function newPlayer(profession) {
+			var player = {
+				name: "Adventurer",
+				profession: profession,
+				level: 1,
+				xp: 0,
+				xpToNext: 150,
+				maxHp: 50,
+				hp: 50,
+				maxMp: 20,
+				mp: 20,
+				strength: 5,
+				defence: 5,
+				magic: 5,
+				crit: 5,
+				gold: 100,
+				inventory: ["Healing Potion", "Healing Potion"],
+				skills: [],
+				weapon: "Rusty Sword",
+				weaponDamage: 8,
+				wave: 0,
+				totalWaves: 10,
+				vessel: "an unnamed vessel",
+				dungeonCleared: false,
+				dungeonsCleared: 0,
+				bossDefeated: false
+			};
+
+			if (profession === "Warrior") {
+				player.maxHp = 60;
+				player.maxMp = 15;
+				player.strength = 7;
+				player.defence = 6;
+				player.magic = 2;
+				player.crit = 5;
+				player.weapon = "Rusty Sword";
+				player.weaponDamage = 9;
+			} else if (profession === "Archer") {
+				player.maxHp = 45;
+				player.maxMp = 20;
+				player.strength = 4;
+				player.defence = 4;
+				player.magic = 3;
+				player.crit = 8;
+				player.weapon = "Worn Bow";
+				player.weaponDamage = 7;
+			} else {
+				player.maxHp = 40;
+				player.maxMp = 30;
+				player.strength = 2;
+				player.defence = 3;
+				player.magic = 8;
+				player.crit = 4;
+				player.weapon = "Cracked Staff";
+				player.weaponDamage = 6;
+			}
+
+			player.hp = player.maxHp;
+			player.mp = player.maxMp;
+			return player;
+		}
+
+		function newGameState(profession) {
+			return {
+				version: SAVE_VERSION,
+				screen: "town",
+				player: newPlayer(profession),
+				enemies: [],
+				bossFight: false,
+				focus: false,
+				log: []
+			};
+		}
+
+		function addLog(text) {
+			state.log.push(text);
+			if (state.log.length > 10) {
+				state.log.shift();
+			}
+		}
+
+		function setScreen(screen, lines) {
+			state.screen = screen;
+			state.log = [];
+			if (lines) {
+				for (var i = 0; i < lines.length; i++) {
+					addLog(lines[i]);
+				}
+			}
+			noticeText = "";
+			render();
+		}
+
+		function clearNode(node) {
+			while (node.firstChild) {
+				node.removeChild(node.firstChild);
+			}
+		}
+
+		function addParagraph(node, text) {
+			var paragraph = document.createElement("p");
+			paragraph.textContent = text;
+			node.appendChild(paragraph);
+		}
+
+		function addAction(label, action, disabled, value) {
+			var button = document.createElement("button");
+			button.type = "button";
+			button.textContent = label;
+			button.setAttribute("data-action", action);
+			if (typeof value !== "undefined") {
+				button.setAttribute("data-value", value);
+			}
+			button.disabled = !!disabled;
+			actions.appendChild(button);
+		}
+
+		function hasSkill(name) {
+			return state.player.skills.indexOf(name) !== -1;
+		}
+
+		function hasItem(name) {
+			return state.player.inventory.indexOf(name) !== -1;
+		}
+
+		function makeMonster(name, hp, damage, xp, gold) {
+			return {
+				name: name,
+				hp: hp,
+				maxHp: hp,
+				damage: damage,
+				xp: xp,
+				gold: gold
+			};
+		}
+
+		function dungeonName(number) {
+			return number === 1 ? "Tutorial Dungeon" : "Dungeon " + number;
+		}
+
+		function dungeonWave(dungeonNumber, waveNumber) {
+			if (dungeonNumber === 1) {
+				return waveNumber === 1 ?
+					[["Skeleton", 20, 4, 10, 5], ["Skeleton", 20, 4, 10, 5]] :
+					[["Skeleton", 20, 4, 10, 5], ["Archer Skeleton", 18, 5, 15, 6]];
+			}
+
+			var formations = {
+				2: {
+					first: [["Wild Wolf", 22, 5, 15, 6], ["Wild Wolf", 22, 5, 15, 6]],
+					rest: [["Wild Wolf", 22, 5, 15, 6], ["Skeleton", 20, 4, 10, 5]]
+				},
+				3: {
+					first: [["Orc", 25, 6, 10, 5], ["Orc", 25, 6, 10, 5]],
+					rest: [["Wild Wolf", 22, 5, 15, 6], ["Orc", 25, 6, 10, 5]]
+				},
+				4: {
+					first: [["Giant Orc", 40, 8, 20, 10], ["Orc", 25, 6, 10, 5]],
+					rest: [["Orc", 25, 6, 10, 5], ["Archer Skeleton", 18, 5, 15, 6]]
+				},
+				5: {
+					first: [["Giant Orc", 40, 8, 20, 10], ["Giant Orc", 40, 8, 20, 10]],
+					rest: [["Giant Orc", 40, 8, 20, 10], ["Wild Wolf", 22, 5, 15, 6]]
+				},
+				6: {
+					first: [["Giant Orc", 40, 8, 20, 10], ["Archer Skeleton", 18, 5, 15, 6]],
+					rest: [["Giant Orc", 40, 8, 20, 10], ["Orc", 25, 6, 10, 5]]
+				}
+			};
+			var dungeonFormations = formations[dungeonNumber] || formations[6];
+			return waveNumber === 1 ? dungeonFormations.first : dungeonFormations.rest;
+		}
+
+		function validInteger(value, minimum, maximum) {
+			return typeof value === "number" &&
+				isFinite(value) &&
+				Math.floor(value) === value &&
+				value >= minimum &&
+				value <= maximum;
+		}
+
+		function validSave(saved) {
+			var screens = ["town", "guild", "store", "combat", "results"];
+			var professions = ["Warrior", "Archer", "Sorcerer"];
+			var player;
+			var i;
+			if (!saved || typeof saved !== "object" || saved.version !== SAVE_VERSION ||
+				screens.indexOf(saved.screen) === -1 ||
+				typeof saved.bossFight !== "boolean" ||
+				typeof saved.focus !== "boolean" ||
+				!Array.isArray(saved.log) || !Array.isArray(saved.enemies) ||
+				!saved.player || typeof saved.player !== "object") {
+				return false;
+			}
+
+			player = saved.player;
+			if (typeof player.dungeonsCleared === "undefined") {
+				player.dungeonsCleared = player.dungeonCleared ? 1 : 0;
+			}
+			if (typeof player.name !== "string" ||
+				professions.indexOf(player.profession) === -1 ||
+				typeof player.weapon !== "string" ||
+				typeof player.vessel !== "string" ||
+				typeof player.dungeonCleared !== "boolean" ||
+				!validInteger(player.dungeonsCleared, 0, DUNGEON_COUNT) ||
+				typeof player.bossDefeated !== "boolean" ||
+				!Array.isArray(player.inventory) ||
+				!Array.isArray(player.skills)) {
+				return false;
+			}
+
+			if (!validInteger(player.level, 1, 100000) ||
+				!validInteger(player.xp, 0, 1000000000) ||
+				!validInteger(player.xpToNext, 1, 1000000000) ||
+				!validInteger(player.maxHp, 1, 1000000) ||
+				!validInteger(player.hp, 0, player.maxHp) ||
+				!validInteger(player.maxMp, 0, 1000000) ||
+				!validInteger(player.mp, 0, player.maxMp) ||
+				!validInteger(player.strength, 0, 1000000) ||
+				!validInteger(player.defence, 0, 1000000) ||
+				!validInteger(player.magic, 0, 1000000) ||
+				!validInteger(player.crit, 0, 1000000) ||
+				!validInteger(player.gold, 0, 1000000000) ||
+				!validInteger(player.weaponDamage, 1, 1000000) ||
+				!validInteger(player.wave, 0, 11) ||
+				player.totalWaves !== 10) {
+				return false;
+			}
+
+			for (i = 0; i < player.inventory.length; i++) {
+				if (typeof player.inventory[i] !== "string") {
+					return false;
+				}
+			}
+			for (i = 0; i < player.skills.length; i++) {
+				if (typeof player.skills[i] !== "string") {
+					return false;
+				}
+			}
+			for (i = 0; i < saved.log.length; i++) {
+				if (typeof saved.log[i] !== "string") {
+					return false;
+				}
+			}
+			for (i = 0; i < saved.enemies.length; i++) {
+				var enemy = saved.enemies[i];
+				if (!enemy || typeof enemy !== "object" ||
+					typeof enemy.name !== "string" ||
+					!validInteger(enemy.maxHp, 1, 1000000) ||
+					!validInteger(enemy.hp, 0, enemy.maxHp) ||
+					!validInteger(enemy.damage, 0, 1000000) ||
+					!validInteger(enemy.xp, 0, 1000000000) ||
+					!validInteger(enemy.gold, 0, 1000000000)) {
+					return false;
+				}
+			}
+			return true;
+		}
+
+		function readSave() {
+			var raw;
+			var saved;
+			try {
+				raw = window.localStorage.getItem(SAVE_KEY);
+			} catch (error) {
+				storageError = "This browser blocked local save storage.";
+				return null;
+			}
+			if (!raw) {
+				return null;
+			}
+			try {
+				saved = JSON.parse(raw);
+			} catch (error) {
+				storageError = "The saved game is damaged and could not be read.";
+				return null;
+			}
+			if (!validSave(saved)) {
+				storageError = "The saved game has an unsupported or invalid format.";
+				return null;
+			}
+			return saved;
+		}
+
+		function probeStorage() {
+			try {
+				window.localStorage.setItem(SAVE_KEY + "-test", "1");
+				window.localStorage.removeItem(SAVE_KEY + "-test");
+				return true;
+			} catch (error) {
+				storageError = "Saving is blocked here. Try opening the game from a local web address.";
+				return false;
+			}
+		}
+
+		function saveGame() {
+			try {
+				window.localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+				noticeText = "Game saved on this browser.";
+			} catch (error) {
+				noticeText = "Save failed. This browser blocked local storage.";
+			}
+			render();
+		}
+
+		function loadGame() {
+			var saved = readSave();
+			if (!saved) {
+				noticeText = storageError || "No saved game was found.";
+				render();
+				return;
+			}
+			state = saved;
+			noticeText = "Saved game loaded.";
+			render();
+		}
+
+		function startWave() {
+			var wave = state.player.wave + 1;
+			if (wave > state.player.totalWaves) {
+				state.player.dungeonCleared = true;
+				var clearedDungeon = state.player.dungeonsCleared + 1;
+				state.player.dungeonsCleared = clearedDungeon;
+				state.player.wave = 0;
+				var resultLines = ["You cleared " + dungeonName(clearedDungeon) + "."];
+				if (clearedDungeon < DUNGEON_COUNT) {
+					resultLines.push("Dungeon " + clearedDungeon + " of " + DUNGEON_COUNT +
+						" is complete. The next passage has opened.");
+				} else {
+					resultLines.push("All six dungeons are cleared.");
+					resultLines.push("Polimichanous waits in a separate boss chamber.");
+				}
+				setScreen("results", resultLines);
+				return;
+			}
+
+			state.player.wave = wave;
+			var formation = dungeonWave(state.player.dungeonsCleared + 1, wave);
+			state.enemies = [];
+			for (var i = 0; i < formation.length; i++) {
+				var monster = formation[i];
+				state.enemies.push(makeMonster(
+					monster[0], monster[1], monster[2], monster[3], monster[4]
+				));
+			}
+			state.bossFight = false;
+			state.focus = false;
+			setScreen("combat", [
+				dungeonName(state.player.dungeonsCleared + 1) + " — Wave " +
+				wave + " of " + state.player.totalWaves + "."
+			]);
+			for (var i = 0; i < state.enemies.length; i++) {
+				addLog("A " + state.enemies[i].name + " appears.");
+			}
+			render();
+		}
+
+		function allEnemiesDead() {
+			for (var i = 0; i < state.enemies.length; i++) {
+				if (state.enemies[i].hp > 0) {
+					return false;
+				}
+			}
+			return true;
+		}
+
+		function addXp(amount) {
+			var player = state.player;
+			player.xp += amount;
+			while (player.xp >= player.xpToNext) {
+				player.xp -= player.xpToNext;
+				player.level += 1;
+				player.maxHp += 8;
+				player.maxMp += 4;
+				player.hp = player.maxHp;
+				player.mp = player.maxMp;
+				player.strength += 1;
+				player.defence += 1;
+				player.magic += 1;
+				player.crit += 1;
+				player.xpToNext = Math.round(player.xpToNext * 1.2);
+				addLog("You reached level " + player.level + ".");
+			}
+		}
+
+		function earnRewards(enemy) {
+			addXp(enemy.xp);
+			state.player.gold += enemy.gold;
+			addLog("+" + enemy.xp + " XP. +" + enemy.gold + " gold.");
+		}
+
+		function enemyTurn() {
+			for (var i = 0; i < state.enemies.length; i++) {
+				var enemy = state.enemies[i];
+				if (enemy.hp > 0) {
+					state.player.hp -= enemy.damage;
+					addLog(enemy.name + " hits you for " + enemy.damage + ".");
+				}
+			}
+
+			if (state.player.hp <= 0) {
+				state.player.hp = 0;
+				setScreen("gameover", ["You have fallen."]);
+				return;
+			}
+			render();
+		}
+
+		function bossDefeated() {
+			var bossName = state.enemies[0].name;
+			state.player.bossDefeated = true;
+			state.bossFight = false;
+			state.player.vessel = bossName;
+			state.player.strength += 4;
+			state.player.crit += 4;
+			state.player.maxHp += 15;
+			state.player.maxMp += 10;
+			state.player.hp = state.player.maxHp;
+			state.player.mp = state.player.maxMp;
+
+			var newSkill = "Slaughter";
+			if (state.player.profession === "Archer") {
+				newSkill = "Multi-Pierce";
+			} else if (state.player.profession === "Sorcerer") {
+				newSkill = "Magic Vines";
+			}
+			if (!hasSkill(newSkill)) {
+				state.player.skills.push(newSkill);
+			}
+			setScreen("results", [
+				"The Bone Warden collapses into dust.",
+				"A Soul Box opens. You inherit the vessel of " + bossName + ".",
+				"Your body changes; your consciousness remains your own.",
+				"You learned " + newSkill + "."
+			]);
+		}
+
+		function attack() {
+			var target = null;
+			for (var i = 0; i < state.enemies.length; i++) {
+				if (state.enemies[i].hp > 0) {
+					target = state.enemies[i];
+					break;
+				}
+			}
+			if (!target) {
+				return;
+			}
+
+			var player = state.player;
+			var damage = player.weaponDamage *
+				(1 + 0.05 * (player.level - 1)) *
+				(1 + player.strength * 0.02);
+			if (state.focus) {
+				damage *= 1.2;
+			}
+			state.focus = false;
+			if (Math.random() < player.crit * 0.01) {
+				damage *= 1.5;
+				addLog("Critical hit.");
+			}
+			damage = Math.round(damage);
+			target.hp = Math.max(0, target.hp - damage);
+			addLog("You hit " + target.name + " for " + damage + ".");
+			if (target.hp === 0) {
+				addLog(target.name + " falls.");
+				earnRewards(target);
+			}
+
+			if (allEnemiesDead()) {
+				if (state.bossFight) {
+					bossDefeated();
+				} else {
+					addLog("Wave " + player.wave + " cleared.");
+					render();
+				}
+				return;
+			}
+			enemyTurn();
+		}
+
+		function usePotion() {
+			var index = state.player.inventory.indexOf("Healing Potion");
+			if (index === -1) {
+				return;
+			}
+			state.player.inventory.splice(index, 1);
+			state.player.hp = Math.min(state.player.hp + 20, state.player.maxHp);
+			addLog("You recover 20 HP.");
+			enemyTurn();
+		}
+
+		function useFlask() {
+			var index = state.player.inventory.indexOf("Magic Flask");
+			if (index === -1) {
+				return;
+			}
+			state.player.inventory.splice(index, 1);
+			state.player.mp = Math.min(state.player.mp + 15, state.player.maxMp);
+			addLog("You recover 15 MP.");
+			enemyTurn();
+		}
+
+		function startBossFight() {
+			if (state.player.dungeonsCleared < DUNGEON_COUNT || state.player.bossDefeated) {
+				return;
+			}
+			state.enemies = [makeMonster("Polimichanous", 140, 10, 150, 120)];
+			state.bossFight = true;
+			state.focus = false;
+			setScreen("combat", [
+				"The Bone Warden, Polimichanous, rises from the dark.",
+				"A Soul Box holds the fallen god's vessel."
+			]);
+			render();
+		}
+
+		function visitTown() {
+			var lines = ["You are back in Darkhide, the city hidden near ancient Athens."];
+			if (state.player.bossDefeated) {
+				lines = ["Word of your triumph spreads through Darkhide."];
+			} else if (state.player.dungeonsCleared >= DUNGEON_COUNT) {
+				lines = ["The sixth dungeon is cleared. Polimichanous waits beyond it."];
+			} else if (state.player.dungeonsCleared > 0) {
+				lines = ["Dungeon " + state.player.dungeonsCleared + " of " +
+					DUNGEON_COUNT + " is cleared. The next passage has opened."];
+			}
+			setScreen("town", lines);
+		}
+
+		function visitGuild() {
+			if (!hasSkill("Battle Focus")) {
+				state.player.skills.push("Battle Focus");
+			}
+			setScreen("guild", [
+				"You learn Battle Focus.",
+				"It costs 5 MP and empowers your next attack."
+			]);
+		}
+
+		function visitStore() {
+			setScreen("store", [
+				"Healing Potion: restores up to 20 HP. 20 gold.",
+				"Magic Flask: restores up to 15 MP. 15 gold."
+			]);
+		}
+
+		function buyItem(name, cost) {
+			if (state.player.gold < cost) {
+				noticeText = "Not enough gold.";
+				render();
+				return;
+			}
+			state.player.gold -= cost;
+			state.player.inventory.push(name);
+			addLog("Bought " + name + ".");
+			render();
+		}
+
+		function renderStatus() {
+			if (!state || ["title", "creation", "prologue"].indexOf(state.screen) !== -1) {
+				status.hidden = true;
+				saveButton.hidden = true;
+				return;
+			}
+
+			status.hidden = false;
+			saveButton.hidden = state.screen === "gameover";
+			var player = state.player;
+			status.textContent = player.profession.toUpperCase() + "  |  LV " + player.level +
+				"\nHP " + player.hp + "/" + player.maxHp +
+				"     MP " + player.mp + "/" + player.maxMp +
+				"\nXP " + player.xp + "/" + player.xpToNext +
+				"     GOLD " + player.gold;
+		}
+
+		function renderLog() {
+			clearNode(log);
+			if (!state || !state.log.length) {
+				return;
+			}
+			var firstVisible = Math.max(0, state.log.length - 3);
+			for (var i = firstVisible; i < state.log.length; i++) {
+				addParagraph(log, state.log[i]);
+			}
+		}
+
+		function renderActions() {
+			clearNode(actions);
+			if (!state) {
+				return;
+			}
+			actions.className = ["combat", "creation", "town", "store"].indexOf(state.screen) !== -1 ?
+				"compact" : "";
+
+			if (state.screen === "title") {
+				var save = storageAvailable ? readSave() : null;
+				addAction("CONTINUE", "continue", !save);
+				addAction("NEW GAME", "new-game", false);
+				addAction("QUIT", "quit", false);
+			} else if (state.screen === "prologue") {
+				addAction(state.prologuePage < 2 ? "CONTINUE" : "CHOOSE PROFESSION",
+					"prologue-continue", false);
+			} else if (state.screen === "creation") {
+				addAction("WARRIOR", "profession", false, "Warrior");
+				addAction("ARCHER", "profession", false, "Archer");
+				addAction("SORCERER", "profession", false, "Sorcerer");
+				addAction("BACK", "title", false);
+			} else if (state.screen === "town") {
+				if (!hasSkill("Battle Focus")) {
+					addAction("VISIT THE GUILD", "guild", false);
+				} else if (state.player.dungeonsCleared < DUNGEON_COUNT) {
+					var nextDungeon = state.player.dungeonsCleared + 1;
+					addAction("ENTER " + dungeonName(nextDungeon).toUpperCase() +
+						" (" + nextDungeon + "/6)", "dungeon", false);
+				} else if (!state.player.bossDefeated) {
+					addAction("ENTER POLIMICHANOUS' CHAMBER", "boss", false);
+				} else {
+					addAction("REST", "rest", false);
+				}
+				addAction("VISIT THE STORE", "store", false);
+			} else if (state.screen === "guild") {
+				addAction("BACK TO TOWN", "town", false);
+			} else if (state.screen === "store") {
+				addAction("BUY HEALING POTION (20 GOLD)", "buy-potion", false);
+				addAction("BUY MAGIC FLASK (15 GOLD)", "buy-flask", false);
+				addAction("BACK TO TOWN", "town", false);
+			} else if (state.screen === "combat") {
+				if (allEnemiesDead()) {
+					addAction("NEXT WAVE", "next-wave", false);
+				} else {
+					addAction("ATTACK", "attack", false);
+					if (hasSkill("Battle Focus") && state.player.mp >= 5) {
+						addAction("BATTLE FOCUS (5 MP)", "focus", false);
+					}
+					if (hasItem("Healing Potion")) {
+						addAction("USE HEALING POTION", "potion", false);
+					}
+					if (hasItem("Magic Flask")) {
+						addAction("USE MAGIC FLASK", "flask", false);
+					}
+				}
+			} else if (state.screen === "results") {
+				addAction("RETURN TO TOWN", "town", false);
+			} else if (state.screen === "gameover") {
+				addAction("NEW GAME", "new-game", false);
+			}
+		}
+
+		function renderCopy() {
+			clearNode(copy);
+			if (!state || state.screen === "title") {
+				sceneTitle.textContent = "A city under a curse";
+				addParagraph(copy, "Darkhide lies hidden in the mountains near ancient Athens, cut off from the world.");
+				addParagraph(copy, "Caves below hide gates torn open by fallen gods.");
+				addParagraph(copy, "Claim their vessels. Your consciousness endures.");
+			} else if (state.screen === "prologue") {
+				var prologuePages = [
+					{
+						title: "The city called Darkhide",
+						lines: [
+							"In ancient Greece, a small city lay hidden in the mountains near Athens, absent from maps and stories.",
+							"Foreign travelers named it Darkhide, struck by its darkness. Greeks dismissed it as a foreign-named fable."
+						]
+					},
+					{
+						title: "Born beneath a curse",
+						lines: [
+							"You are an adventurer born in Darkhide. A curse keeps its people from leaving.",
+							"Years ago, godly conflict tore open gates to other worlds in caves beneath the mountains."
+						]
+					},
+					{
+						title: "Vessel Swap",
+						lines: [
+							"Some residents gained Vessel Swap: the power to take on the godly souls within them and gain their powers.",
+							"They descend into the portal-caves to stop monsters entering our world.",
+							"Defeat their minions, make a name for yourself, and stop the King of Monsters."
+						]
+					}
+				];
+				var page = prologuePages[state.prologuePage];
+				sceneTitle.textContent = page.title;
+				for (var pageLine = 0; pageLine < page.lines.length; pageLine++) {
+					addParagraph(copy, page.lines[pageLine]);
+				}
+			} else if (state.screen === "creation") {
+				sceneTitle.textContent = "Choose your path";
+				addParagraph(copy, "Select a profession to begin.");
+			} else if (state.screen === "town") {
+				sceneTitle.textContent = "Darkhide";
+				addParagraph(copy, "Near ancient Athens, Darkhide is sealed by a curse.");
+				addParagraph(copy, "Your mission: stop the King of Monsters. Dungeons cleared: " +
+					state.player.dungeonsCleared + "/" + DUNGEON_COUNT + ".");
+				addParagraph(copy, "Vessel: " + state.player.vessel + " | Weapon: " + state.player.weapon + ".");
+				addParagraph(copy, "Items: " + (state.player.inventory.length ?
+					state.player.inventory.join(", ") : "none") + ".");
+			} else if (state.screen === "guild") {
+				sceneTitle.textContent = "The Guild";
+				addParagraph(copy, "The guild's bounty sends you below the city to face what waits in the caves.");
+			} else if (state.screen === "store") {
+				sceneTitle.textContent = "The Store";
+				addParagraph(copy, "Items: " + (state.player.inventory.length ?
+					state.player.inventory.join(", ") : "none") + ".");
+			} else if (state.screen === "combat") {
+				sceneTitle.textContent = state.bossFight ?
+					"Boss chamber" :
+					dungeonName(state.player.dungeonsCleared + 1) +
+					" — Wave " + state.player.wave + " of " + state.player.totalWaves;
+				if (state.bossFight) {
+					addParagraph(copy, "Polimichanous, the Bone Warden, waits beyond the six dungeons.");
+					addParagraph(copy, "A Soul Box holds the fallen god's vessel.");
+				} else if (state.player.wave === 1 && state.player.dungeonsCleared === 0) {
+					addParagraph(copy, "You descend into caves beneath the cursed city.");
+				}
+				for (var i = 0; i < state.enemies.length; i++) {
+					var enemy = state.enemies[i];
+					addParagraph(copy, enemy.name + "  " + enemy.hp + "/" + enemy.maxHp + " HP");
+				}
+			} else if (state.screen === "results") {
+				sceneTitle.textContent = state.player.bossDefeated ?
+					"Vessel inherited" : "Dungeon cleared";
+				if (state.player.bossDefeated) {
+					addParagraph(copy, "The body changes. Your consciousness remains your own.");
+				}
+			} else if (state.screen === "gameover") {
+				sceneTitle.textContent = "The end";
+			}
+		}
+
+		function render() {
+			renderStatus();
+			renderCopy();
+			renderLog();
+			renderActions();
+			notice.hidden = !noticeText;
+			notice.textContent = noticeText;
+		}
+
+		function handleAction(action, value) {
+			noticeText = "";
+			if (action === "continue") {
+				loadGame();
+			} else if (action === "new-game") {
+				state = { screen: "prologue", prologuePage: 0, log: [] };
+				setScreen("prologue", []);
+			} else if (action === "prologue-continue") {
+				if (state.prologuePage < 2) {
+					state.prologuePage += 1;
+					render();
+				} else {
+					setScreen("creation", []);
+				}
+			} else if (action === "title") {
+				state = { screen: "title", log: [] };
+				setScreen("title", []);
+			} else if (action === "profession") {
+				state = newGameState(value);
+				setScreen("town", [
+					"You are an adventurer born in Darkhide. A curse keeps its people from leaving."
+				]);
+			} else if (action === "quit") {
+				noticeText = "Use the Kindle Back or Home control to leave the browser.";
+				render();
+			} else if (action === "guild") {
+				visitGuild();
+			} else if (action === "town") {
+				visitTown();
+			} else if (action === "store") {
+				visitStore();
+			} else if (action === "buy-potion") {
+				buyItem("Healing Potion", 20);
+			} else if (action === "buy-flask") {
+				buyItem("Magic Flask", 15);
+			} else if (action === "dungeon") {
+				state.player.wave = 0;
+				startWave();
+			} else if (action === "next-wave") {
+				startWave();
+			} else if (action === "boss") {
+				startBossFight();
+			} else if (action === "attack") {
+				attack();
+			} else if (action === "focus") {
+				state.player.mp -= 5;
+				state.focus = true;
+				addLog("You prepare an empowered attack.");
+				enemyTurn();
+			} else if (action === "potion") {
+				usePotion();
+			} else if (action === "flask") {
+				useFlask();
+			} else if (action === "rest") {
+				setScreen("town", ["You rest in Darkhide. The path deeper into the caves remains closed."]);
+			}
+		}
+
+		actions.addEventListener("click", function (event) {
+			var target = event.target;
+			while (target && target !== actions && !target.getAttribute("data-action")) {
+				target = target.parentNode;
+			}
+			if (!target || target === actions || target.disabled) {
+				return;
+			}
+			handleAction(target.getAttribute("data-action"), target.getAttribute("data-value"));
+		});
+
+		saveButton.addEventListener("click", saveGame);
+		storageAvailable = probeStorage();
+		state = { screen: "title", log: [] };
+		if (!storageAvailable) {
+			noticeText = storageError;
+		} else {
+			readSave();
+			if (storageError) {
+				noticeText = storageError;
+			}
+		}
+		render();
+	}());
+	</script>
+</body>
+</html>

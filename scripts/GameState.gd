@@ -32,10 +32,126 @@ var weapon_base_damage: int = 8
 
 var current_wave: int = 0
 var total_waves: int = 10
+var dungeons_cleared: int = 0
 
-var vessel_name: String = "Polimichanous"
+var vessel_name: String = "an unnamed vessel"
 var tutorial_dungeon_cleared: bool = false
 var first_boss_defeated: bool = false
+
+
+func to_save_data() -> Dictionary:
+	return {
+		"player_name": player_name,
+		"profession": profession,
+		"level": level,
+		"xp": xp,
+		"xp_to_next": xp_to_next,
+		"max_hp": max_hp,
+		"hp": hp,
+		"max_mp": max_mp,
+		"mp": mp,
+		"strength": strength,
+		"defence": defence,
+		"magic": magic,
+		"crit": crit,
+		"gold": gold,
+		"inventory": inventory.duplicate(),
+		"skills": skills.duplicate(),
+		"weapon": weapon,
+		"weapon_base_damage": weapon_base_damage,
+		"current_wave": current_wave,
+		"total_waves": total_waves,
+		"dungeons_cleared": dungeons_cleared,
+		"vessel_name": vessel_name,
+		"tutorial_dungeon_cleared": tutorial_dungeon_cleared,
+		"first_boss_defeated": first_boss_defeated
+	}
+
+
+func load_save_data(data: Dictionary) -> bool:
+	var required_types := {
+		"player_name": TYPE_STRING,
+		"profession": TYPE_STRING,
+		"level": TYPE_INT,
+		"xp": TYPE_INT,
+		"xp_to_next": TYPE_INT,
+		"max_hp": TYPE_INT,
+		"hp": TYPE_INT,
+		"max_mp": TYPE_INT,
+		"mp": TYPE_INT,
+		"strength": TYPE_INT,
+		"defence": TYPE_INT,
+		"magic": TYPE_INT,
+		"crit": TYPE_INT,
+		"gold": TYPE_INT,
+		"inventory": TYPE_ARRAY,
+		"skills": TYPE_ARRAY,
+		"weapon": TYPE_STRING,
+		"weapon_base_damage": TYPE_INT,
+		"current_wave": TYPE_INT,
+		"total_waves": TYPE_INT,
+		"vessel_name": TYPE_STRING,
+		"tutorial_dungeon_cleared": TYPE_BOOL,
+		"first_boss_defeated": TYPE_BOOL
+	}
+	for key in required_types:
+		if not data.has(key) or typeof(data[key]) != required_types[key]:
+			return false
+	var saved_dungeons_cleared: int = 0
+	if data.has("dungeons_cleared"):
+		if typeof(data["dungeons_cleared"]) != TYPE_INT:
+			return false
+		saved_dungeons_cleared = data["dungeons_cleared"]
+	else:
+		saved_dungeons_cleared = 1 if data["tutorial_dungeon_cleared"] else 0
+
+	var saved_profession: String = data["profession"]
+	if not ["Warrior", "Archer", "Sorcerer"].has(saved_profession):
+		return false
+	if data["level"] < 1 or data["max_hp"] < 1 or data["max_mp"] < 0:
+		return false
+	if data["hp"] < 0 or data["hp"] > data["max_hp"]:
+		return false
+	if data["mp"] < 0 or data["mp"] > data["max_mp"]:
+		return false
+	if data["xp"] < 0 or data["xp_to_next"] < 1:
+		return false
+	if data["current_wave"] < 0 or data["total_waves"] < 1:
+		return false
+	if saved_dungeons_cleared < 0 or saved_dungeons_cleared > 6:
+		return false
+	for item in data["inventory"]:
+		if typeof(item) != TYPE_STRING:
+			return false
+	for skill in data["skills"]:
+		if typeof(skill) != TYPE_STRING:
+			return false
+
+	player_name = data["player_name"]
+	profession = saved_profession
+	level = data["level"]
+	xp = data["xp"]
+	xp_to_next = data["xp_to_next"]
+	max_hp = data["max_hp"]
+	hp = data["hp"]
+	max_mp = data["max_mp"]
+	mp = data["mp"]
+	strength = data["strength"]
+	defence = data["defence"]
+	magic = data["magic"]
+	crit = data["crit"]
+	gold = data["gold"]
+	inventory = data["inventory"].duplicate()
+	skills = data["skills"].duplicate()
+	weapon = data["weapon"]
+	weapon_base_damage = data["weapon_base_damage"]
+	current_wave = data["current_wave"]
+	total_waves = data["total_waves"]
+	dungeons_cleared = saved_dungeons_cleared
+	vessel_name = data["vessel_name"]
+	tutorial_dungeon_cleared = data["tutorial_dungeon_cleared"]
+	first_boss_defeated = data["first_boss_defeated"]
+	return true
 
 
 func reset_game(chosen_profession: String = "Warrior") -> void:
@@ -47,7 +163,8 @@ func reset_game(chosen_profession: String = "Warrior") -> void:
 	inventory = ["Healing Potion", "Healing Potion"]
 	skills = []
 	current_wave = 0
-	vessel_name = "Polimichanous"
+	dungeons_cleared = 0
+	vessel_name = "an unnamed vessel"
 	tutorial_dungeon_cleared = false
 	first_boss_defeated = false
 	_apply_profession_defaults()
@@ -117,12 +234,14 @@ func spend_gold(amount: int) -> bool:
 	return false
 
 
-# Called when the first chapter boss is defeated and the Soul Box is opened.
-# Per the design doc: boosts Strength and Crit, grants a profession-specific
-# skill (Slaughter / Multi-Pierce / Magic Vines), and this new vessel is a
-# strict upgrade over the last one — old stats aren't kept, but weapons are.
-func apply_first_vessel_upgrade() -> void:
-	vessel_name = "First Vessel"
+# Called when a chapter boss is defeated and the Soul Box is opened.
+# Per the design doc: each chapter boss is one of the fallen gods whose
+# vessel you inherit — boosts Strength and Crit, grants a profession-specific
+# skill (Slaughter / Multi-Pierce / Magic Vines for the first one), and this
+# new vessel is a strict upgrade over the last — old stats aren't kept, but
+# weapons are.
+func apply_vessel_upgrade(new_vessel_name: String) -> void:
+	vessel_name = new_vessel_name
 	strength += 4
 	crit += 4
 	max_hp += 15
