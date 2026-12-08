@@ -93,6 +93,19 @@
 			margin: 3px 0;
 		}
 
+		#copy .ascii-frame {
+			border: 1px solid #000;
+			font-family: "Courier New", monospace;
+			font-size: 13px;
+			line-height: 1.05;
+			margin: 3px auto;
+			max-width: 100%;
+			overflow: hidden;
+			padding: 3px;
+			text-align: center;
+			white-space: pre;
+		}
+
 		#log {
 			border-top: 1px solid #000;
 			flex: 1 1 auto;
@@ -274,6 +287,64 @@
 		var SAVE_KEY = "darkhide-kindle-save-v1";
 		var SAVE_VERSION = 1;
 		var DUNGEON_COUNT = 6;
+		var BOSS_REVEAL_FRAMES = [
+			{
+				title: "A gate opens",
+				description: "A dark gate opens.",
+				art: [
+					"       .------.",
+					"      /        \\",
+					"     |          |",
+					"     |          |",
+					"     |          |",
+					"     |          |",
+					"     |          |",
+					"      \\________/"
+				].join("\n")
+			},
+			{
+				title: "Something stirs",
+				description: "Two lights appear in the darkness.",
+				art: [
+					"       .------.",
+					"      /        \\",
+					"     |   .  .   |",
+					"     |          |",
+					"     |          |",
+					"     |          |",
+					"     |          |",
+					"      \\________/"
+				].join("\n")
+			},
+			{
+				title: "A skull appears",
+				description: "A skull emerges from the gate.",
+				art: [
+					"       .------.",
+					"      /        \\",
+					"     |   o  o   |",
+					"     |    __    |",
+					"     |   \\__/   |",
+					"     |          |",
+					"     |          |",
+					"      \\________/"
+				].join("\n")
+			},
+			{
+				title: "The Bone Warden",
+				description: "Polimichanous, the Bone Warden, steps from the gate.",
+				art: [
+					"       .-====-.",
+					"      /  o  o  \\",
+					"     |    --    |",
+					"     |  \\ || /  |",
+					"     |   \\||/   |",
+					"     |    ||    |",
+					"     |   /  \\   |",
+					"      \\========/"
+				].join("\n")
+			}
+		];
 		var state = null;
 		var noticeText = "";
 		var storageAvailable = false;
@@ -355,6 +426,7 @@
 				player: newPlayer(profession),
 				enemies: [],
 				bossFight: false,
+				bossIntroFrame: BOSS_REVEAL_FRAMES.length,
 				focus: false,
 				log: []
 			};
@@ -389,6 +461,16 @@
 			var paragraph = document.createElement("p");
 			paragraph.textContent = text;
 			node.appendChild(paragraph);
+		}
+
+		function addAsciiFrame(node, frame) {
+			var art = document.createElement("pre");
+			art.className = "ascii-frame";
+			art.setAttribute("role", "img");
+			art.setAttribute("aria-live", "polite");
+			art.setAttribute("aria-label", frame.description);
+			art.textContent = frame.art;
+			node.appendChild(art);
 		}
 
 		function addAction(label, action, disabled, value) {
@@ -468,16 +550,31 @@
 		}
 
 		function validSave(saved) {
-			var screens = ["town", "guild", "store", "combat", "results"];
+			var screens = ["town", "guild", "store", "combat", "boss-intro", "results"];
 			var professions = ["Warrior", "Archer", "Sorcerer"];
 			var player;
 			var i;
+			if (saved && typeof saved === "object" &&
+				typeof saved.bossIntroFrame === "undefined") {
+				saved.bossIntroFrame = BOSS_REVEAL_FRAMES.length;
+			}
 			if (!saved || typeof saved !== "object" || saved.version !== SAVE_VERSION ||
 				screens.indexOf(saved.screen) === -1 ||
 				typeof saved.bossFight !== "boolean" ||
 				typeof saved.focus !== "boolean" ||
+				!validInteger(saved.bossIntroFrame, 0, BOSS_REVEAL_FRAMES.length) ||
 				!Array.isArray(saved.log) || !Array.isArray(saved.enemies) ||
 				!saved.player || typeof saved.player !== "object") {
+				return false;
+			}
+			if (saved.screen === "boss-intro" &&
+				(!saved.bossFight || saved.enemies.length !== 0 ||
+					saved.bossIntroFrame >= BOSS_REVEAL_FRAMES.length)) {
+				return false;
+			}
+			if (saved.screen === "combat" && saved.bossFight &&
+				(saved.bossIntroFrame !== BOSS_REVEAL_FRAMES.length ||
+					saved.enemies.length !== 1)) {
 				return false;
 			}
 
@@ -793,13 +890,29 @@
 			if (state.player.dungeonsCleared < DUNGEON_COUNT || state.player.bossDefeated) {
 				return;
 			}
-			state.enemies = [makeMonster("Polimichanous", 140, 10, 150, 120)];
+			state.enemies = [];
 			state.bossFight = true;
+			state.bossIntroFrame = 0;
 			state.focus = false;
+			setScreen("boss-intro", ["A cold wind rolls out of the open gate."]);
+		}
+
+		function beginBossCombat() {
+			state.bossIntroFrame = BOSS_REVEAL_FRAMES.length;
+			state.enemies = [makeMonster("Polimichanous", 140, 10, 150, 120)];
 			setScreen("combat", [
 				"The Bone Warden, Polimichanous, rises from the dark.",
 				"A Soul Box holds the fallen god's vessel."
 			]);
+		}
+
+		function advanceBossReveal() {
+			if (state.bossIntroFrame < BOSS_REVEAL_FRAMES.length - 1) {
+				state.bossIntroFrame += 1;
+				render();
+				return;
+			}
+			beginBossCombat();
 			render();
 		}
 
@@ -878,7 +991,7 @@
 			if (!state) {
 				return;
 			}
-			actions.className = ["combat", "creation", "town", "store"].indexOf(state.screen) !== -1 ?
+			actions.className = ["combat", "creation", "town", "store", "boss-intro"].indexOf(state.screen) !== -1 ?
 				"compact" : "";
 
 			if (state.screen === "title") {
@@ -913,6 +1026,14 @@
 				addAction("BUY HEALING POTION (20 GOLD)", "buy-potion", false);
 				addAction("BUY MAGIC FLASK (15 GOLD)", "buy-flask", false);
 				addAction("BACK TO TOWN", "town", false);
+			} else if (state.screen === "boss-intro") {
+				if (state.bossIntroFrame < BOSS_REVEAL_FRAMES.length - 1) {
+					addAction("NEXT FRAME (" + (state.bossIntroFrame + 2) + "/4)",
+						"boss-reveal", false);
+					addAction("SKIP REVEAL", "boss-skip", false);
+				} else {
+					addAction("BEGIN BOSS FIGHT", "boss-reveal", false);
+				}
 			} else if (state.screen === "combat") {
 				if (allEnemiesDead()) {
 					addAction("NEXT WAVE", "next-wave", false);
@@ -990,6 +1111,11 @@
 				sceneTitle.textContent = "The Store";
 				addParagraph(copy, "Items: " + (state.player.inventory.length ?
 					state.player.inventory.join(", ") : "none") + ".");
+			} else if (state.screen === "boss-intro") {
+				var frame = BOSS_REVEAL_FRAMES[state.bossIntroFrame];
+				sceneTitle.textContent = frame.title;
+				addAsciiFrame(copy, frame);
+				addParagraph(copy, "Tap to reveal the next frame.");
 			} else if (state.screen === "combat") {
 				sceneTitle.textContent = state.bossFight ?
 					"Boss chamber" :
@@ -1067,6 +1193,10 @@
 				startWave();
 			} else if (action === "boss") {
 				startBossFight();
+			} else if (action === "boss-reveal") {
+				advanceBossReveal();
+			} else if (action === "boss-skip") {
+				beginBossCombat();
 			} else if (action === "attack") {
 				attack();
 			} else if (action === "focus") {
