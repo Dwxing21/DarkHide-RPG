@@ -1,0 +1,51 @@
+Name:DARKHIDE
+
+Type:RPG, turn based
+
+Gender:Dark Fantasy, Story based
+
+items=
+
+there are healing potions and magic flasks each giving you hea;th points(hp) or magic points(mp)
+
+
+Vessels=
+
+based on the vessel you pick at the start you have a different set of skils
+you start witha 100 gold
+after the prologue the gae tutorial starts
+first you are prompted to go tot the guild and buy a skill after that you pick up your first bounty
+second tha game explains to you all of the stores and how the levling system works
+after that you go into the dungeon where you fight your first monsters
+then after 10 waves you exit the dungeon and go back into town
+
+
+leveling system=
+
+every time you win a fight based on the monsters you fought you get xp
+skeleton = 10xp
+archer skeleton = 15xp
+wild wolve = 15xp
+orc = 10xp
+giant orc = 20xp
+
+there are also skill leveling that uses xp
+on the firs dungeon the tutorial one you fight two skeletons then a skeleton and ana rcher skelton and mix those two up for ten waves
+
+to go from level one to level two you need 150xp which will be provided by the tutorial dungeon
+leveling up boosts your stats and give beter weapon drops
+
+
+stats=
+
+the stats make your weapons stronger or make you more immune to damage
+
+strength = 1 makes your character deal more physical damage
+defence = 1 makes you take less damage(game doesnt have armour)
+magic = 1 gives more magic points or mp and makes spells a bit stronger
+crit = 1 = has a small chance to make a physical attack deal more damage
+
+vessel based stats=
+
+bullseye = for archers does more damage nerfs strenght and makes aroows better
+magic power = for sorecerer again nerfs strenght but a considerable amount and boosts magic replaces magic stat

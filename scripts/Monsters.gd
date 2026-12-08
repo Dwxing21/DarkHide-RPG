@@ -2,7 +2,7 @@ extends RefCounted
 class_name Monsters
 
 # =========================================================
-# DARKHIDE - Monster & Wave Data
+# DARKHIDE - Monster & Dungeon Wave Data
 # =========================================================
 
 static func get_monster(monster_name: String) -> Dictionary:
@@ -21,19 +21,45 @@ static func get_monster(monster_name: String) -> Dictionary:
 			return {"name": "Unknown", "hp": 10, "damage": 2, "xp": 5, "gold": 0}
 
 
-# The Chapter 1 boss guarding the way deeper into the caves.
+# The Chapter 1 boss guarding the way deeper into the caves — the fallen
+# god whose vessel is inherited when defeated.
 static func get_boss(boss_name: String) -> Dictionary:
 	match boss_name:
-		"Bone Warden":
-			return {"name": "Bone Warden", "hp": 140, "damage": 10, "xp": 150, "gold": 120}
+		"Polimichanous":
+			return {"name": "Polimichanous", "hp": 140, "damage": 10, "xp": 150, "gold": 120}
 		_:
 			return {"name": "Unknown Boss", "hp": 100, "damage": 8, "xp": 100, "gold": 50}
 
 
 # Tutorial dungeon: wave 1 is two Skeletons, waves 2-10 mix
-# Skeleton + Archer Skeleton, per the design doc.
+# Skeleton + Archer Skeleton, per the design notes.
 static func get_tutorial_wave(wave_number: int) -> Array:
 	if wave_number == 1:
 		return ["Skeleton", "Skeleton"]
 	else:
 		return ["Skeleton", "Archer Skeleton"]
+
+
+static func get_dungeon_name(dungeon_number: int) -> String:
+	if dungeon_number == 1:
+		return "Tutorial Dungeon"
+	return "Dungeon %d" % dungeon_number
+
+
+static func get_dungeon_wave(dungeon_number: int, wave_number: int) -> Array:
+	if dungeon_number == 1:
+		return get_tutorial_wave(wave_number)
+
+	match dungeon_number:
+		2:
+			return ["Wild Wolf", "Wild Wolf"] if wave_number == 1 else ["Wild Wolf", "Skeleton"]
+		3:
+			return ["Orc", "Orc"] if wave_number == 1 else ["Wild Wolf", "Orc"]
+		4:
+			return ["Giant Orc", "Orc"] if wave_number == 1 else ["Orc", "Archer Skeleton"]
+		5:
+			return ["Giant Orc", "Giant Orc"] if wave_number == 1 else ["Giant Orc", "Wild Wolf"]
+		6:
+			return ["Giant Orc", "Archer Skeleton"] if wave_number == 1 else ["Giant Orc", "Orc"]
+		_:
+			return []

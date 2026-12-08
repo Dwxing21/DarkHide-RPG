@@ -12,29 +12,40 @@ same consciousness — the same you — persists underneath.
 
 ## Status
 
-Early prototype. The tutorial slice is playable: main menu, character
-creation (Warrior / Archer / Sorcerer), the town (Guild + Store), a 10-wave
-tutorial dungeon, the first chapter boss, and the first vessel swap.
+Early prototype. The Chapter 1 slice is playable: main menu, prologue,
+character creation (Warrior / Archer / Sorcerer), the town (Guild + Store),
+six 10-wave dungeons (the tutorial plus five more), a separate first chapter
+boss fight, and the first vessel swap.
 
 Chapters 2–10, the RPi5/ESP32-S3 sync system, and mobile (Android/iOS)
 polish are still in progress.
+
+A separate, text-only browser edition for e-ink screens is in `kindle/`.
+It is a self-contained HTML file intended to run offline on the 2024 6-inch
+Kindle where its browser supports opening local files; it is not a native
+Kindle app.
 
 ## Repo structure
 
 ```
 darkhide-rpg/
 ├── README.md
+├── project.godot
+├── export_presets.cfg
+├── logoapp.png
+├── scenes/
+│   └── Main.tscn
+├── scripts/
+│   ├── GameState.gd
+│   ├── Main.gd
+│   ├── Monsters.gd
+│   └── SaveManager.gd
 ├── docs/
-│   └── DARKHIDE_Design_Doc.txt      # Full game design doc (story, stats, systems)
-├── godot-project/
-│   └── DARKHIDE_godot_project.zip   # Full Godot 4 source project
-└── builds/
-    ├── windows/
-    │   └── DARKHIDE.exe             # Single-file Windows build
-    ├── linux/
-    │   └── DARKHIDE.x86_64          # Single-file Linux build
-    └── android/
-        └── DARKHIDE.apk             # Android build (portrait)
+│   ├── Chapters.txt                 # Original prologue and Chapter 1 story
+│   └── Game Info.txt                # Original gameplay notes and stats
+├── kindle/
+│   ├── index.html                   # Minimal e-ink browser edition
+│   └── README.md                    # Kindle browser setup and limitations
 ```
 
 (iOS build coming later — Godot can export to iOS, but it requires building
@@ -51,9 +62,8 @@ on macOS with Xcode, so that build will be added once that's set up.)
 
 ## Building it yourself from source
 
-1. Download `godot-project/DARKHIDE_godot_project.zip` and unzip it.
-2. Open [Godot 4.x](https://godotengine.org/download) and import the
-   `project.godot` file inside the unzipped folder.
+1. Open [Godot 4.x](https://godotengine.org/download) and import the
+   `project.godot` file at the repository root.
 3. Press **F5** to run it in the editor, or use **Project → Export** to
    build your own binary for Windows, Linux, or Android (export presets are
    already configured in the project).
@@ -77,5 +87,6 @@ on macOS with Xcode, so that build will be added once that's set up.)
 - Weapons persist across vessels; other stats reset with each new vessel,
   and each vessel is a strict upgrade over the last.
 
-See `docs/DARKHIDE_Design_Doc.txt` for the full breakdown of stats, combat
-formulas, and the story so far.
+See `docs/Chapters.txt` for the original story and `docs/Game Info.txt` for
+the original mechanics notes. These are the recovered source files; later
+chapters are not included yet.

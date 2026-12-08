@@ -1,0 +1,32 @@
+# DARKHIDE for Kindle browsers
+
+This is a small, text-only browser edition for e-ink displays. It uses
+black-and-white styling, large touch targets, a fixed viewport with no page
+scrolling, and no images or animation. Combat keeps only the latest three log
+lines visible. The prologue is split into short pages. Chapter 1 has a
+10-wave tutorial dungeon, five more 10-wave dungeons, then a separate boss
+fight with no dungeon waves attached. It is a browser game, not a native
+Kindle or jailbreak app.
+
+## Play offline on a Kindle
+
+The game is a single HTML file with its CSS and JavaScript embedded. It uses no
+remote fonts, images, libraries, or game server.
+
+1. Connect the Kindle to your computer with USB.
+2. Create `documents/DARKHIDE` on the Kindle and copy `index.html` into it.
+3. Eject the Kindle safely.
+4. If the Kindle browser allows local files, open:
+
+   `file:///mnt/us/documents/DARKHIDE/index.html`
+
+Once the local file opens, the game works without Wi-Fi or internet. Kindle
+browser support for local HTML files and saved browser data varies by
+firmware, so test both on the device. If local-file access is blocked, the
+browser cannot launch this offline copy; a Kindle-specific app launcher would
+be needed instead.
+
+Manual saves use the browser's local storage. They stay on that Kindle and
+browser profile, and do not sync with the Godot game or other devices. If the
+browser blocks local storage, the game will warn you that saving is
+unavailable. The file also opens in a desktop browser at `kindle/index.html`.
