@@ -15,8 +15,6 @@ var root_vbox: VBoxContainer
 var title_label: Label
 var title_rule: ColorRect
 var lore_label: Label
-var menu_bg_rect: TextureRect
-var menu_bg_overlay: ColorRect
 var log_panel_container: PanelContainer
 var log_label: RichTextLabel
 var button_box: VBoxContainer
@@ -31,6 +29,7 @@ var store_open: bool = false
 
 
 func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build_layout()
 	_show_main_menu()
 
@@ -38,55 +37,61 @@ func _ready() -> void:
 func _build_theme() -> Theme:
 	var t := Theme.new()
 
-	var gold := Color(0.72, 0.58, 0.28)
-	var gold_bright := Color(0.85, 0.72, 0.4)
-	var cream := Color(0.92, 0.88, 0.78)
-	var panel_fill := Color(0.12, 0.10, 0.09, 0.94)
-	var panel_fill_hover := Color(0.17, 0.14, 0.11, 0.96)
-	var panel_fill_pressed := Color(0.08, 0.07, 0.06, 0.96)
+	var accent := Color(0.68, 0.56, 0.37)
+	var accent_bright := Color(0.86, 0.74, 0.52)
+	var text_primary := Color(0.91, 0.90, 0.87)
+	var text_muted := Color(0.65, 0.66, 0.69)
+	var panel_fill := Color(0.075, 0.083, 0.10, 0.98)
+	var panel_fill_hover := Color(0.12, 0.13, 0.155, 0.99)
+	var panel_fill_pressed := Color(0.055, 0.061, 0.075, 0.99)
+	var panel_border := Color(0.20, 0.22, 0.26)
 
 	var btn_normal := StyleBoxFlat.new()
 	btn_normal.bg_color = panel_fill
-	btn_normal.border_color = gold
-	btn_normal.set_border_width_all(2)
-	btn_normal.set_corner_radius_all(6)
-	btn_normal.set_content_margin_all(14)
+	btn_normal.border_color = panel_border
+	btn_normal.set_border_width_all(1)
+	btn_normal.set_corner_radius_all(8)
+	btn_normal.content_margin_left = 18
+	btn_normal.content_margin_right = 18
+	btn_normal.content_margin_top = 12
+	btn_normal.content_margin_bottom = 12
 
 	var btn_hover := btn_normal.duplicate()
 	btn_hover.bg_color = panel_fill_hover
-	btn_hover.border_color = gold_bright
-	btn_hover.shadow_color = Color(0.72, 0.58, 0.28, 0.25)
-	btn_hover.shadow_size = 4
+	btn_hover.border_color = accent
 
 	var btn_pressed := btn_normal.duplicate()
 	btn_pressed.bg_color = panel_fill_pressed
-	btn_pressed.border_color = gold_bright
+	btn_pressed.border_color = accent_bright
+
+	var btn_focus := btn_normal.duplicate()
+	btn_focus.border_color = accent_bright
 
 	var btn_disabled := btn_normal.duplicate()
-	btn_disabled.bg_color = Color(0.1, 0.1, 0.1, 0.6)
-	btn_disabled.border_color = Color(0.35, 0.32, 0.28)
+	btn_disabled.bg_color = Color(0.065, 0.07, 0.08, 0.9)
+	btn_disabled.border_color = Color(0.16, 0.17, 0.20)
 
 	t.set_stylebox("normal", "Button", btn_normal)
 	t.set_stylebox("hover", "Button", btn_hover)
 	t.set_stylebox("pressed", "Button", btn_pressed)
-	t.set_stylebox("focus", "Button", btn_hover)
+	t.set_stylebox("focus", "Button", btn_focus)
 	t.set_stylebox("disabled", "Button", btn_disabled)
-	t.set_color("font_color", "Button", cream)
-	t.set_color("font_hover_color", "Button", gold_bright)
-	t.set_color("font_pressed_color", "Button", gold_bright)
-	t.set_color("font_disabled_color", "Button", Color(0.5, 0.47, 0.42))
-	t.set_font_size("font_size", "Button", 18)
+	t.set_color("font_color", "Button", text_primary)
+	t.set_color("font_hover_color", "Button", accent_bright)
+	t.set_color("font_pressed_color", "Button", accent_bright)
+	t.set_color("font_disabled_color", "Button", text_muted)
+	t.set_font_size("font_size", "Button", 16)
 
-	t.set_color("font_color", "Label", cream)
-	t.set_color("default_color", "RichTextLabel", cream)
-	t.set_font_size("normal_font_size", "RichTextLabel", 17)
+	t.set_color("font_color", "Label", text_primary)
+	t.set_color("default_color", "RichTextLabel", text_primary)
+	t.set_font_size("normal_font_size", "RichTextLabel", 16)
 
 	var log_panel := StyleBoxFlat.new()
 	log_panel.bg_color = panel_fill
-	log_panel.border_color = gold
-	log_panel.set_border_width_all(2)
-	log_panel.set_corner_radius_all(6)
-	log_panel.set_content_margin_all(18)
+	log_panel.border_color = panel_border
+	log_panel.set_border_width_all(1)
+	log_panel.set_corner_radius_all(10)
+	log_panel.set_content_margin_all(20)
 	t.set_stylebox("normal", "PanelContainer", log_panel)
 
 	return t
@@ -96,58 +101,49 @@ func _build_layout() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	theme = _build_theme()
 
-	var backdrop := ColorRect.new()
-	backdrop.color = Color(0.055, 0.05, 0.07)
-	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(backdrop)
-
-	menu_bg_rect = TextureRect.new()
-	menu_bg_rect.texture = load("res://menu_bg.png")
-	menu_bg_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	menu_bg_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	menu_bg_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-	menu_bg_rect.visible = false
-	add_child(menu_bg_rect)
-
-	menu_bg_overlay = ColorRect.new()
-	menu_bg_overlay.color = Color(0.03, 0.025, 0.04, 0.55)
-	menu_bg_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
-	menu_bg_overlay.visible = false
-	add_child(menu_bg_overlay)
+	var background_art := TextureRect.new()
+	background_art.texture = load("res://darkhide_background.svg")
+	background_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	background_art.stretch_mode = TextureRect.STRETCH_SCALE
+	background_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(background_art)
+	background_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 24)
-	margin.add_theme_constant_override("margin_right", 24)
-	margin.add_theme_constant_override("margin_top", 24)
-	margin.add_theme_constant_override("margin_bottom", 24)
+	margin.add_theme_constant_override("margin_left", 28)
+	margin.add_theme_constant_override("margin_right", 28)
+	margin.add_theme_constant_override("margin_top", 28)
+	margin.add_theme_constant_override("margin_bottom", 28)
 	add_child(margin)
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	center.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	margin.add_child(center)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	root_vbox = VBoxContainer.new()
 	root_vbox.custom_minimum_size = Vector2(560, 0)
 	root_vbox.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	root_vbox.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	root_vbox.add_theme_constant_override("separation", 14)
+	root_vbox.add_theme_constant_override("separation", 12)
 	center.add_child(root_vbox)
+	get_viewport().size_changed.connect(_fit_layout_width)
+	_fit_layout_width()
 
 	title_label = Label.new()
 	title_label.text = "DARKHIDE"
 	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title_label.custom_minimum_size = Vector2(0, 82)
-	title_label.add_theme_font_size_override("font_size", 56)
-	title_label.add_theme_color_override("font_color", Color(0.85, 0.72, 0.4))
+	title_label.custom_minimum_size = Vector2(0, 76)
+	title_label.add_theme_font_size_override("font_size", 52)
+	title_label.add_theme_color_override("font_color", Color(0.84, 0.73, 0.53))
 	title_label.visible = false
 	root_vbox.add_child(title_label)
 
 	title_rule = ColorRect.new()
-	title_rule.color = Color(0.72, 0.58, 0.28, 0.9)
-	title_rule.custom_minimum_size = Vector2(280, 2)
+	title_rule.color = Color(0.68, 0.56, 0.37, 0.9)
+	title_rule.custom_minimum_size = Vector2(144, 1)
 	title_rule.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	title_rule.visible = false
 	root_vbox.add_child(title_rule)
@@ -156,16 +152,17 @@ func _build_layout() -> void:
 	lore_label.text = "Darkhide lies hidden in the mountains near ancient Athens, sealed away by a curse.\nCaves below hide gates torn open by fallen gods. Claim their vessels; your consciousness endures."
 	lore_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lore_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lore_label.add_theme_font_size_override("font_size", 16)
+	lore_label.add_theme_font_size_override("font_size", 15)
+	lore_label.add_theme_color_override("font_color", Color(0.70, 0.71, 0.73))
 	lore_label.visible = false
 	root_vbox.add_child(lore_label)
 
 	status_bar = PanelContainer.new()
-	status_bar.custom_minimum_size = Vector2(0, 58)
+	status_bar.custom_minimum_size = Vector2(0, 72)
 	root_vbox.add_child(status_bar)
 
 	var status_row := HBoxContainer.new()
-	status_row.add_theme_constant_override("separation", 12)
+	status_row.add_theme_constant_override("separation", 16)
 	status_bar.add_child(status_row)
 
 	status_label = Label.new()
@@ -177,7 +174,7 @@ func _build_layout() -> void:
 
 	save_button = Button.new()
 	save_button.text = "Save"
-	save_button.custom_minimum_size = Vector2(96, 44)
+	save_button.custom_minimum_size = Vector2(88, 42)
 	save_button.visible = false
 	save_button.pressed.connect(_save_current_game)
 	status_row.add_child(save_button)
@@ -196,10 +193,15 @@ func _build_layout() -> void:
 	log_panel_container.add_child(log_label)
 
 	button_box = VBoxContainer.new()
-	button_box.custom_minimum_size = Vector2(300, 0)
+	button_box.custom_minimum_size = Vector2(0, 0)
 	button_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	button_box.add_theme_constant_override("separation", 8)
+	button_box.add_theme_constant_override("separation", 7)
 	root_vbox.add_child(button_box)
+
+
+func _fit_layout_width() -> void:
+	var available_width: float = get_viewport_rect().size.x - 56.0
+	root_vbox.custom_minimum_size.x = minf(560.0, maxf(0.0, available_width))
 
 
 func _clear_buttons() -> void:
@@ -211,7 +213,7 @@ func _clear_buttons() -> void:
 func _add_button(text: String, callback: Callable) -> Button:
 	var btn := Button.new()
 	btn.text = text
-	btn.custom_minimum_size = Vector2(0, 52)
+	btn.custom_minimum_size = Vector2(0, 48)
 	btn.pressed.connect(callback)
 	button_box.add_child(btn)
 	return btn
@@ -230,7 +232,7 @@ func _update_status() -> void:
 	status_bar.visible = true
 	save_button.visible = true
 	log_panel_container.visible = true
-	status_label.text = "%s the %s | Lv.%d | HP %d/%d | MP %d/%d | XP %d/%d | Gold %d" % [
+	status_label.text = "%s the %s  |  Lv.%d\nHP %d/%d   MP %d/%d   XP %d/%d   Gold %d" % [
 		gs.player_name, gs.profession, gs.level,
 		gs.hp, gs.max_hp, gs.mp, gs.max_mp,
 		gs.xp, gs.xp_to_next, gs.gold
@@ -244,8 +246,6 @@ func _show_main_menu() -> void:
 	title_label.visible = true
 	title_rule.visible = true
 	lore_label.visible = true
-	menu_bg_rect.visible = true
-	menu_bg_overlay.visible = true
 	status_label.text = ""
 	status_bar.visible = false
 	save_button.visible = false
@@ -274,8 +274,6 @@ func _show_prologue_page() -> void:
 	title_label.visible = false
 	title_rule.visible = false
 	lore_label.visible = false
-	menu_bg_rect.visible = false
-	menu_bg_overlay.visible = false
 	status_bar.visible = false
 	save_button.visible = false
 	log_panel_container.visible = true
@@ -316,8 +314,6 @@ func _show_char_create() -> void:
 	title_label.visible = false
 	title_rule.visible = false
 	lore_label.visible = false
-	menu_bg_rect.visible = false
-	menu_bg_overlay.visible = false
 	status_bar.visible = false
 	save_button.visible = false
 	log_panel_container.visible = true
@@ -707,8 +703,6 @@ func _continue_game() -> void:
 	title_label.visible = false
 	title_rule.visible = false
 	lore_label.visible = false
-	menu_bg_rect.visible = false
-	menu_bg_overlay.visible = false
 
 	match current_screen:
 		Screen.TOWN:

@@ -31,3 +31,7 @@ window/size/window_height_override=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/handheld/orientation="portrait"
+
+[rendering]
+
+textures/vram_compression/import_etc2_astc=true

@@ -25,6 +25,9 @@ It is a self-contained HTML file intended to run offline on the 2024 6-inch
 Kindle where its browser supports opening local files; it is not a native
 Kindle app.
 
+The Godot edition uses a minimal dark interface with a scalable illustrated
+night backdrop.
+
 ## Repo structure
 
 ```
@@ -33,6 +36,7 @@ darkhide-rpg/
 ├── project.godot
 ├── export_presets.cfg
 ├── logoapp.png
+├── darkhide_background.svg          # Scalable night sky and Darkhide skyline
 ├── scenes/
 │   └── Main.tscn
 ├── scripts/
