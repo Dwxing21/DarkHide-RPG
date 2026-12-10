@@ -64,6 +64,13 @@ on macOS with Xcode, so that build will be added once that's set up.)
 - **Android**: download `builds/android/DARKHIDE.apk` to your phone, allow
   installs from that source when prompted, and open it.
 
+## Save data
+
+The game autosaves progress during gameplay and when paused or closed. The
+manual **Save** button remains available. Saves use Godot's private `user://`
+storage, with a temporary file and backup for recovery. Windows and Android
+store saves separately; they are not automatically shared between devices.
+
 ## Building it yourself from source
 
 1. Open [Godot 4.x](https://godotengine.org/download) and import the

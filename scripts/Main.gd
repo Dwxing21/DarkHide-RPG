@@ -34,6 +34,11 @@ func _ready() -> void:
 	_show_main_menu()
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
+		_autosave_current_game()
+
+
 func _build_theme() -> Theme:
 	var t := Theme.new()
 
@@ -237,6 +242,7 @@ func _update_status() -> void:
 		gs.hp, gs.max_hp, gs.mp, gs.max_mp,
 		gs.xp, gs.xp_to_next, gs.gold
 	]
+	_autosave_current_game()
 
 
 # ---------------- MAIN MENU ----------------
@@ -259,6 +265,7 @@ func _show_main_menu() -> void:
 
 
 func _quit_game() -> void:
+	_autosave_current_game()
 	get_tree().quit()
 
 
@@ -374,6 +381,7 @@ func _visit_guild() -> void:
 	_log("You learn [b]Battle Focus[/b] — a self-buff that empowers your attacks for one round.")
 	_log("You take your first bounty: enter the caves and stop the monsters crossing into our world.")
 	GameState.skills.append("Battle Focus")
+	_autosave_current_game()
 	_clear_buttons()
 	_add_button("Continue", func(): _show_town(false))
 
@@ -563,13 +571,12 @@ func _enemy_turn() -> void:
 			GameState.hp -= e["damage"]
 			_log("The %s hits you for %d damage." % [e["name"], e["damage"]])
 
-	_update_status()
-
 	if GameState.hp <= 0:
 		GameState.hp = 0
 		_game_over()
 		return
 
+	_update_status()
 	_show_combat_actions()
 
 
@@ -650,6 +657,7 @@ func _boss_defeated() -> void:
 
 func _game_over() -> void:
 	current_screen = Screen.GAME_OVER
+	_update_status()
 	save_button.visible = false
 	_clear_log()
 	_log("[b]You have fallen...[/b]")
@@ -659,7 +667,20 @@ func _game_over() -> void:
 
 
 func _save_current_game() -> void:
-	var data := {
+	if SaveManager.save_game(_get_save_data()):
+		_log("[color=#d9b86a]Game saved.[/color]")
+	else:
+		_log("[color=#ff7777]Save failed: %s[/color]" % SaveManager.last_error)
+
+
+func _autosave_current_game() -> void:
+	if not [Screen.TOWN, Screen.COMBAT, Screen.RESULTS].has(current_screen):
+		return
+	SaveManager.save_game(_get_save_data())
+
+
+func _get_save_data() -> Dictionary:
+	return {
 		"game_state": GameState.to_save_data(),
 		"main_state": {
 			"screen": current_screen,
@@ -669,10 +690,6 @@ func _save_current_game() -> void:
 			"store_open": store_open
 		}
 	}
-	if SaveManager.save_game(data):
-		_log("[color=#d9b86a]Game saved.[/color]")
-	else:
-		_log("[color=#ff7777]Save failed: %s[/color]" % SaveManager.last_error)
 
 
 func _continue_game() -> void:
