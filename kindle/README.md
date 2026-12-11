@@ -3,9 +3,11 @@
 This is a small, text-only browser edition for e-ink displays. It uses
 black-and-white styling, large touch targets, a fixed viewport with no page
 scrolling, and no image assets or timed animation. Combat keeps only the latest
-three log lines visible. The prologue is split into short pages. Chapter 1 has a
-10-wave tutorial dungeon, five more 10-wave dungeons, then a separate boss
-fight with no dungeon waves attached. The optional boss reveal uses four
+three log lines visible. The prologue is split into short pages. Chapter 1 has six regular 10-wave
+dungeons and a boss-only seventh dungeon. Chapter 2 has seven regular 10-wave
+dungeons featuring Organic Mass enemies, then a boss-only eighth dungeon.
+The Chapter 2 goddess and both bosses' lore remain placeholders for the
+author's future details. Chapter 1's optional boss reveal uses four
 tap-advanced ASCII frames rather than timed animation, avoiding continuous
 e-ink refreshes. It is a browser game, not a native Kindle or jailbreak app.
 The town and store also include a Status menu for viewing character stats and

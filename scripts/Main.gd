@@ -2,8 +2,7 @@ extends Control
 
 # =========================================================
 # DARKHIDE - Main Controller
-# A simple screen-based state machine for the prologue, six dungeons,
-# and the separate Chapter 1 boss fight.
+# A simple screen-based state machine for the prologue, chapters, and combat.
 # =========================================================
 
 enum Screen { TITLE, CHAR_CREATE, TOWN, COMBAT, RESULTS, GAME_OVER, PROLOGUE, STATUS, WEAPON_SELECT, ARMOR_SELECT }
@@ -246,6 +245,11 @@ func _update_status() -> void:
 		gs.hp, gs.max_hp, gs.mp, gs.max_mp,
 		gs.xp, gs.xp_to_next, gs.gold
 	]
+	status_label.text += "\nChapter %d  |  Dungeons %d/%d" % [
+		gs.current_chapter,
+		gs.dungeons_cleared,
+		7 if gs.current_chapter == 1 else 8
+	]
 	_autosave_current_game()
 
 
@@ -347,6 +351,18 @@ func _finish_char_create(profession: String) -> void:
 
 # ---------------- TOWN ----------------
 
+func _chapter_wave_dungeon_count() -> int:
+	return 6 if GameState.current_chapter == 1 else 7
+
+
+func _chapter_dungeon_count() -> int:
+	return 7 if GameState.current_chapter == 1 else 8
+
+
+func _current_boss_name() -> String:
+	return "Polimichanous" if GameState.current_chapter == 1 else "Unnamed Goddess"
+
+
 func _show_town(first_time: bool = false) -> void:
 	current_screen = Screen.TOWN
 	store_open = false
@@ -357,25 +373,38 @@ func _show_town(first_time: bool = false) -> void:
 		_log("A curse hides this city near ancient Athens, cutting it off from the world.")
 		_log("Caves beneath the mountains conceal gates torn open by fallen gods.")
 		_log("Your mission: stop the King of Monsters from reaching our world.")
-	elif GameState.first_boss_defeated:
-		_log("Word of your triumph over Polimichanous spreads through Darkhide.")
-	elif GameState.dungeons_cleared >= 6:
-		_log("The sixth dungeon is cleared. Polimichanous waits beyond it.")
+	elif GameState.chapter_two_boss_defeated:
+		_log("The unnamed goddess has fallen. The path beyond Chapter Two remains unknown.")
+	elif GameState.current_chapter == 2 and GameState.dungeons_cleared >= 7:
+		_log("The seven Organic Mass dungeons are cleared. The unnamed goddess waits in the eighth.")
+	elif GameState.current_chapter == 1 and GameState.dungeons_cleared >= 6:
+		_log("The six dungeons are cleared. Polimichanous waits in the seventh, boss-only dungeon.")
 	elif GameState.dungeons_cleared > 0:
-		_log("Dungeon %d of 6 is cleared. The next passage has opened." % GameState.dungeons_cleared)
+		_log("Chapter %d: Dungeon %d of %d is cleared. The next passage has opened." % [
+			GameState.current_chapter,
+			GameState.dungeons_cleared,
+			_chapter_dungeon_count()
+		])
+	elif GameState.current_chapter == 2:
+		_log("Chapter Two begins. Organic Mass stirs in the caves beyond the first gate.")
 	else:
 		_log("You are back in town.")
 	_clear_buttons()
 
 	if not GameState.skills.has("Battle Focus"):
 		_add_button("Visit the Guild", _visit_guild)
-	elif GameState.dungeons_cleared < 6:
+	elif GameState.current_chapter == 1 and GameState.dungeons_cleared < 6:
 		var next_dungeon := GameState.dungeons_cleared + 1
-		_add_button("Enter %s (%d/6)" % [Monsters.get_dungeon_name(next_dungeon), next_dungeon], _start_dungeon)
-	elif not GameState.first_boss_defeated:
-		_add_button("Enter Polimichanous's Chamber", _start_boss_fight)
+		_add_button("Enter %s (%d/7)" % [Monsters.get_dungeon_name(1, next_dungeon), next_dungeon], _start_dungeon)
+	elif GameState.current_chapter == 1 and not GameState.first_boss_defeated:
+		_add_button("Enter Polimichanous's Boss Dungeon (7/7)", _start_boss_fight)
+	elif GameState.current_chapter == 2 and GameState.dungeons_cleared < 7:
+		var next_dungeon := GameState.dungeons_cleared + 1
+		_add_button("Enter %s (%d/8)" % [Monsters.get_dungeon_name(2, next_dungeon), next_dungeon], _start_dungeon)
+	elif GameState.current_chapter == 2 and not GameState.chapter_two_boss_defeated:
+		_add_button("Enter the Unnamed Goddess's Boss Dungeon (8/8)", _start_boss_fight)
 	else:
-		_add_button("Rest (Chapter 1 prototype complete)", func(): _show_town(false))
+		_add_button("Rest", func(): _show_town(false))
 
 	_add_button("Visit the Store", _visit_store)
 	_add_button("Status / Equipment", _show_status_menu)
@@ -580,7 +609,7 @@ func _equip_armor(armor_name: String) -> void:
 # ---------------- DUNGEONS / COMBAT ----------------
 
 func _start_dungeon() -> void:
-	if GameState.dungeons_cleared >= 6 or GameState.first_boss_defeated:
+	if GameState.dungeons_cleared >= _chapter_wave_dungeon_count():
 		return
 	GameState.current_wave = 0
 	_next_wave()
@@ -593,7 +622,9 @@ func _next_wave() -> void:
 		return
 
 	var dungeon_number := GameState.dungeons_cleared + 1
-	var wave_monsters: Array = Monsters.get_dungeon_wave(dungeon_number, GameState.current_wave)
+	var wave_monsters: Array = Monsters.get_dungeon_wave(
+		GameState.current_chapter, dungeon_number, GameState.current_wave
+	)
 	enemies.clear()
 	for m_name in wave_monsters:
 		var data: Dictionary = Monsters.get_monster(m_name)
@@ -610,13 +641,15 @@ func _show_combat_intro() -> void:
 	_clear_log()
 	var dungeon_number := GameState.dungeons_cleared + 1
 	_log("[b]%s — Wave %d/%d[/b]" % [
-		Monsters.get_dungeon_name(dungeon_number),
+		Monsters.get_dungeon_name(GameState.current_chapter, dungeon_number),
 		GameState.current_wave,
 		GameState.total_waves
 	])
 	if GameState.current_wave == 1:
-		if dungeon_number == 1:
+		if GameState.current_chapter == 1 and dungeon_number == 1:
 			_log("You descend into a portal-cave torn open by godly conflict.")
+		elif GameState.current_chapter == 2 and dungeon_number == 1:
+			_log("The Organic Mass has spread through the caves beyond the first fallen god's gate.")
 		_log("Drive the monsters back before their King can reach our world.")
 	for e in enemies:
 		_log("A %s appears!" % e["name"])
@@ -748,12 +781,16 @@ func _dungeon_cleared() -> void:
 	GameState.tutorial_dungeon_cleared = true
 	GameState.current_wave = 0
 	_clear_log()
-	_log("[b]You have cleared %s![/b]" % Monsters.get_dungeon_name(dungeon_number))
-	if GameState.dungeons_cleared < 6:
-		_log("Dungeon %d of 6 is complete. The next passage has opened." % GameState.dungeons_cleared)
+	_log("[b]You have cleared %s![/b]" % Monsters.get_dungeon_name(GameState.current_chapter, dungeon_number))
+	if GameState.dungeons_cleared < _chapter_wave_dungeon_count():
+		_log("Dungeon %d of %d is complete. The next passage has opened." % [
+			GameState.dungeons_cleared,
+			_chapter_dungeon_count()
+		])
+	elif GameState.current_chapter == 1:
+		_log("All six wave dungeons are cleared. Polimichanous waits in the boss-only seventh dungeon.")
 	else:
-		_log("All six dungeons are cleared. Polimichanous waits in a separate chamber.")
-		_log("The boss fight begins on its own, without dungeon waves.")
+		_log("All seven wave dungeons are cleared. The unnamed goddess waits in the boss-only eighth dungeon.")
 	_update_status()
 	_clear_buttons()
 	_add_button("Return to Town", func(): _show_town(false))
@@ -762,9 +799,13 @@ func _dungeon_cleared() -> void:
 # ---------------- BOSS FIGHT ----------------
 
 func _start_boss_fight() -> void:
-	if GameState.dungeons_cleared < 6 or GameState.first_boss_defeated:
+	if GameState.dungeons_cleared < _chapter_wave_dungeon_count():
 		return
-	var data: Dictionary = Monsters.get_boss("Polimichanous")
+	if (GameState.current_chapter == 1 and GameState.first_boss_defeated) or \
+		(GameState.current_chapter == 2 and GameState.chapter_two_boss_defeated):
+		return
+	var boss_name := _current_boss_name()
+	var data: Dictionary = Monsters.get_boss(boss_name)
 	enemies.clear()
 	enemies.append(_create_enemy(data))
 	battle_focus_active = false
@@ -792,14 +833,25 @@ func _show_boss_intro() -> void:
 	_clear_log()
 	var boss: Dictionary = enemies[0]
 	_log("[b]BOSS: %s[/b]" % boss["name"])
-	_log("Polimichanous, the Bone Warden, guards the gate at the heart of the dungeon.")
-	_log("Defeating the boss will reveal the first godly vessel in a Soul Box.")
+	if GameState.current_chapter == 1:
+		_log("Polimichanous, the Bone Warden, guards the gate at the heart of the dungeon.")
+		_log("Defeating the boss will reveal the first godly vessel in a Soul Box.")
+	else:
+		_log("An unnamed female god awaits in the final dungeon. Her story and name remain to be told.")
+		_log("Defeating the boss will reveal her vessel in a Soul Box.")
 	_show_combat_actions()
 
 
 func _boss_defeated() -> void:
 	var defeated_boss_name: String = enemies[0]["name"]
-	GameState.first_boss_defeated = true
+	if GameState.current_chapter == 1:
+		GameState.first_boss_defeated = true
+		GameState.chapter_one_dungeons_cleared = 7
+		GameState.current_chapter = 2
+		GameState.dungeons_cleared = 0
+	else:
+		GameState.chapter_two_boss_defeated = true
+		GameState.dungeons_cleared = 8
 	in_boss_fight = false
 	current_screen = Screen.RESULTS
 	boss_scroll_name = defeated_boss_name
@@ -807,12 +859,14 @@ func _boss_defeated() -> void:
 	_log("[b]The %s collapses into dust![/b]" % defeated_boss_name)
 	_log("A Soul Box materializes where it fell. As you open it, a surge of divine power floods through you...")
 
+	var skill_count_before_upgrade := GameState.skills.size()
 	GameState.apply_vessel_upgrade(defeated_boss_name)
-	var new_skill: String = GameState.skills[GameState.skills.size() - 1]
 
 	_log("You have inherited the vessel of [b]%s[/b]. Strength and Crit surge within you." % defeated_boss_name)
 	_log("Your body changes, but your consciousness remains your own.")
-	_log("You have learned a new skill: [b]%s[/b]!" % new_skill)
+	if GameState.skills.size() > skill_count_before_upgrade:
+		_log("You have learned a new skill: [b]%s[/b]!" % GameState.skills[-1])
+	_autosave_current_game()
 	_update_status()
 	_show_boss_scroll_prompt()
 
@@ -1019,12 +1073,16 @@ func _show_saved_results() -> void:
 	current_screen = Screen.RESULTS
 	_update_status()
 	_clear_log()
-	if GameState.first_boss_defeated:
-		_log("[b]The first chapter boss has fallen![/b]")
-		_log("You inherited the vessel of %s and its power." % GameState.vessel_name)
+	if not boss_scroll_name.is_empty():
+		_log("[b]The %s has fallen![/b]" % boss_scroll_name)
+		_log("You inherited its vessel and power.")
 	else:
-		_log("[b]You have cleared %d of 6 dungeons.[/b]" % GameState.dungeons_cleared)
-		_log("Continue through the caves to reach the separate boss chamber.")
+		_log("[b]You have cleared %d of %d Chapter %d dungeons.[/b]" % [
+			GameState.dungeons_cleared,
+			_chapter_dungeon_count(),
+			GameState.current_chapter
+		])
+		_log("The final dungeon contains the chapter boss and has no waves.")
 	_clear_buttons()
 	if not boss_scroll_name.is_empty():
 		_show_boss_scroll_prompt()
