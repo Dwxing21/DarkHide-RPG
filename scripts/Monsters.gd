@@ -37,6 +37,24 @@ static func get_monster(monster_name: String) -> Dictionary:
 				"min_damage": 7, "max_damage": 11, "hit_chance": 0.58,
 				"xp": 20, "gold": 10
 			}
+		"Organic Mass":
+			return {
+				"name": "Organic Mass", "hp": 30, "damage": 7,
+				"min_damage": 5, "max_damage": 8, "hit_chance": 0.74,
+				"xp": 18, "gold": 8
+			}
+		"Organic Mass Tendril":
+			return {
+				"name": "Organic Mass Tendril", "hp": 24, "damage": 8,
+				"min_damage": 6, "max_damage": 10, "hit_chance": 0.68,
+				"xp": 20, "gold": 9
+			}
+		"Organic Mass Brute":
+			return {
+				"name": "Organic Mass Brute", "hp": 42, "damage": 10,
+				"min_damage": 8, "max_damage": 12, "hit_chance": 0.62,
+				"xp": 26, "gold": 12
+			}
 		_:
 			return {
 				"name": "Unknown", "hp": 10, "damage": 2,
@@ -54,6 +72,12 @@ static func get_boss(boss_name: String) -> Dictionary:
 				"name": "Polimichanous", "hp": 140, "damage": 10,
 				"min_damage": 8, "max_damage": 13, "hit_chance": 0.72,
 				"xp": 150, "gold": 120
+			}
+		"Unnamed Goddess":
+			return {
+				"name": "Unnamed Goddess", "hp": 220, "damage": 13,
+				"min_damage": 10, "max_damage": 16, "hit_chance": 0.7,
+				"xp": 250, "gold": 200
 			}
 		_:
 			return {
@@ -80,26 +104,49 @@ static func get_tutorial_wave(wave_number: int) -> Array:
 		return ["Skeleton", "Archer Skeleton"]
 
 
-static func get_dungeon_name(dungeon_number: int) -> String:
+static func get_dungeon_name(chapter_number: int, dungeon_number: int) -> String:
+	if chapter_number == 2:
+		return "Organic Mass Dungeon %d" % dungeon_number
 	if dungeon_number == 1:
 		return "Tutorial Dungeon"
 	return "Dungeon %d" % dungeon_number
 
 
-static func get_dungeon_wave(dungeon_number: int, wave_number: int) -> Array:
-	if dungeon_number == 1:
-		return get_tutorial_wave(wave_number)
+static func get_dungeon_wave(chapter_number: int, dungeon_number: int, wave_number: int) -> Array:
+	if chapter_number == 1:
+		if dungeon_number == 1:
+			return get_tutorial_wave(wave_number)
 
-	match dungeon_number:
-		2:
-			return ["Wild Wolf", "Wild Wolf"] if wave_number == 1 else ["Wild Wolf", "Skeleton"]
-		3:
-			return ["Orc", "Orc"] if wave_number == 1 else ["Wild Wolf", "Orc"]
-		4:
-			return ["Giant Orc", "Orc"] if wave_number == 1 else ["Orc", "Archer Skeleton"]
-		5:
-			return ["Giant Orc", "Giant Orc"] if wave_number == 1 else ["Giant Orc", "Wild Wolf"]
-		6:
-			return ["Giant Orc", "Archer Skeleton"] if wave_number == 1 else ["Giant Orc", "Orc"]
-		_:
-			return []
+		match dungeon_number:
+			2:
+				return ["Wild Wolf", "Wild Wolf"] if wave_number == 1 else ["Wild Wolf", "Skeleton"]
+			3:
+				return ["Orc", "Orc"] if wave_number == 1 else ["Wild Wolf", "Orc"]
+			4:
+				return ["Giant Orc", "Orc"] if wave_number == 1 else ["Orc", "Archer Skeleton"]
+			5:
+				return ["Giant Orc", "Giant Orc"] if wave_number == 1 else ["Giant Orc", "Wild Wolf"]
+			6:
+				return ["Giant Orc", "Archer Skeleton"] if wave_number == 1 else ["Giant Orc", "Orc"]
+			_:
+				return []
+	if chapter_number == 2:
+		var first_wave := wave_number == 1
+		match dungeon_number:
+			1:
+				return ["Organic Mass", "Organic Mass"] if first_wave else ["Organic Mass", "Organic Mass Tendril"]
+			2:
+				return ["Organic Mass Tendril", "Organic Mass"] if first_wave else ["Organic Mass Tendril", "Organic Mass"]
+			3:
+				return ["Organic Mass Brute", "Organic Mass"] if first_wave else ["Organic Mass Brute", "Organic Mass Tendril"]
+			4:
+				return ["Organic Mass Brute", "Organic Mass Brute"] if first_wave else ["Organic Mass Brute", "Organic Mass"]
+			5:
+				return ["Organic Mass Tendril", "Organic Mass Brute"] if first_wave else ["Organic Mass Brute", "Organic Mass Tendril"]
+			6:
+				return ["Organic Mass Brute", "Organic Mass Brute"] if first_wave else ["Organic Mass Brute", "Organic Mass"]
+			7:
+				return ["Organic Mass Brute", "Organic Mass Tendril"] if first_wave else ["Organic Mass Brute", "Organic Mass Brute"]
+			_:
+				return []
+	return []

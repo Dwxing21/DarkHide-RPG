@@ -293,7 +293,10 @@
 
 		var SAVE_KEY = "darkhide-kindle-save-v1";
 		var SAVE_VERSION = 1;
-		var DUNGEON_COUNT = 6;
+		var CHAPTER_ONE_WAVE_DUNGEONS = 6;
+		var CHAPTER_ONE_DUNGEON_COUNT = 7;
+		var CHAPTER_TWO_WAVE_DUNGEONS = 7;
+		var CHAPTER_TWO_DUNGEON_COUNT = 8;
 		var WEAPONS = {
 			Warrior: [
 				{ name: "Rusty Sword", damage: 9, cost: 0 },
@@ -326,7 +329,11 @@
 			"Wild Wolf": { minDamage: 3, maxDamage: 7, hitChance: 0.82 },
 			"Orc": { minDamage: 5, maxDamage: 8, hitChance: 0.72 },
 			"Giant Orc": { minDamage: 7, maxDamage: 11, hitChance: 0.58 },
-			"Polimichanous": { minDamage: 8, maxDamage: 13, hitChance: 0.72 }
+			"Polimichanous": { minDamage: 8, maxDamage: 13, hitChance: 0.72 },
+			"Organic Mass": { minDamage: 5, maxDamage: 8, hitChance: 0.74 },
+			"Organic Mass Tendril": { minDamage: 6, maxDamage: 10, hitChance: 0.68 },
+			"Organic Mass Brute": { minDamage: 8, maxDamage: 12, hitChance: 0.62 },
+			"Unnamed Goddess": { minDamage: 10, maxDamage: 16, hitChance: 0.7 }
 		};
 		var PLAYER_HIT_CHANCE = 0.9;
 		var BOSS_REVEAL_FRAMES = [
@@ -467,7 +474,10 @@
 				vessel: "an unnamed vessel",
 				dungeonCleared: false,
 				dungeonsCleared: 0,
-				bossDefeated: false
+				chapter: 1,
+				chapterOneDungeonsCleared: 0,
+				bossDefeated: false,
+				chapterTwoBossDefeated: false
 			};
 
 			if (profession === "Warrior") {
@@ -513,6 +523,7 @@
 				bossFight: false,
 				bossIntroFrame: BOSS_REVEAL_FRAMES.length,
 				focus: false,
+				scrollBossName: "",
 				log: []
 			};
 		}
@@ -616,18 +627,33 @@
 			};
 		}
 
-		function dungeonName(number) {
+		function waveDungeonCount(chapter) {
+			return chapter === 1 ? CHAPTER_ONE_WAVE_DUNGEONS : CHAPTER_TWO_WAVE_DUNGEONS;
+		}
+
+		function chapterDungeonCount(chapter) {
+			return chapter === 1 ? CHAPTER_ONE_DUNGEON_COUNT : CHAPTER_TWO_DUNGEON_COUNT;
+		}
+
+		function currentBossName() {
+			return state.player.chapter === 1 ? "Polimichanous" : "Unnamed Goddess";
+		}
+
+		function dungeonName(chapter, number) {
+			if (chapter === 2) {
+				return "Organic Mass Dungeon " + number;
+			}
 			return number === 1 ? "Tutorial Dungeon" : "Dungeon " + number;
 		}
 
-		function dungeonWave(dungeonNumber, waveNumber) {
-			if (dungeonNumber === 1) {
+		function dungeonWave(chapter, dungeonNumber, waveNumber) {
+			if (chapter === 1 && dungeonNumber === 1) {
 				return waveNumber === 1 ?
 					[["Skeleton", 20, 4, 10, 5], ["Skeleton", 20, 4, 10, 5]] :
 					[["Skeleton", 20, 4, 10, 5], ["Archer Skeleton", 18, 5, 15, 6]];
 			}
 
-			var formations = {
+			var chapterOneFormations = {
 				2: {
 					first: [["Wild Wolf", 22, 5, 15, 6], ["Wild Wolf", 22, 5, 15, 6]],
 					rest: [["Wild Wolf", 22, 5, 15, 6], ["Skeleton", 20, 4, 10, 5]]
@@ -649,7 +675,46 @@
 					rest: [["Giant Orc", 40, 8, 20, 10], ["Orc", 25, 6, 10, 5]]
 				}
 			};
-			var dungeonFormations = formations[dungeonNumber] || formations[6];
+			var chapterOneDungeon = chapterOneFormations[dungeonNumber];
+			if (chapter === 1) {
+				return chapterOneDungeon ?
+					(waveNumber === 1 ? chapterOneDungeon.first : chapterOneDungeon.rest) : [];
+			}
+
+			var chapterTwoFormations = {
+				1: {
+					first: [["Organic Mass", 30, 7, 18, 8], ["Organic Mass", 30, 7, 18, 8]],
+					rest: [["Organic Mass", 30, 7, 18, 8], ["Organic Mass Tendril", 24, 8, 20, 9]]
+				},
+				2: {
+					first: [["Organic Mass Tendril", 24, 8, 20, 9], ["Organic Mass", 30, 7, 18, 8]],
+					rest: [["Organic Mass Tendril", 24, 8, 20, 9], ["Organic Mass", 30, 7, 18, 8]]
+				},
+				3: {
+					first: [["Organic Mass Brute", 42, 10, 26, 12], ["Organic Mass", 30, 7, 18, 8]],
+					rest: [["Organic Mass Brute", 42, 10, 26, 12], ["Organic Mass Tendril", 24, 8, 20, 9]]
+				},
+				4: {
+					first: [["Organic Mass Brute", 42, 10, 26, 12], ["Organic Mass Brute", 42, 10, 26, 12]],
+					rest: [["Organic Mass Brute", 42, 10, 26, 12], ["Organic Mass", 30, 7, 18, 8]]
+				},
+				5: {
+					first: [["Organic Mass Tendril", 24, 8, 20, 9], ["Organic Mass Brute", 42, 10, 26, 12]],
+					rest: [["Organic Mass Brute", 42, 10, 26, 12], ["Organic Mass Tendril", 24, 8, 20, 9]]
+				},
+				6: {
+					first: [["Organic Mass Brute", 42, 10, 26, 12], ["Organic Mass Brute", 42, 10, 26, 12]],
+					rest: [["Organic Mass Brute", 42, 10, 26, 12], ["Organic Mass", 30, 7, 18, 8]]
+				},
+				7: {
+					first: [["Organic Mass Brute", 42, 10, 26, 12], ["Organic Mass Tendril", 24, 8, 20, 9]],
+					rest: [["Organic Mass Brute", 42, 10, 26, 12], ["Organic Mass Brute", 42, 10, 26, 12]]
+				}
+			};
+			var dungeonFormations = chapterTwoFormations[dungeonNumber];
+			if (!dungeonFormations) {
+				return [];
+			}
 			return waveNumber === 1 ? dungeonFormations.first : dungeonFormations.rest;
 		}
 
@@ -662,7 +727,7 @@
 		}
 
 		function validSave(saved) {
-			var screens = ["town", "guild", "store", "combat", "boss-intro", "results",
+			var screens = ["town", "guild", "store", "combat", "boss-intro", "boss-scroll", "results",
 				"status", "weapon-select", "armor-select", "weapon-store", "armor-store"];
 			var professions = ["Warrior", "Archer", "Sorcerer"];
 			var player;
@@ -671,10 +736,15 @@
 				typeof saved.bossIntroFrame === "undefined") {
 				saved.bossIntroFrame = BOSS_REVEAL_FRAMES.length;
 			}
+			if (saved && typeof saved === "object" &&
+				typeof saved.scrollBossName === "undefined") {
+				saved.scrollBossName = "";
+			}
 			if (!saved || typeof saved !== "object" || saved.version !== SAVE_VERSION ||
 				screens.indexOf(saved.screen) === -1 ||
 				typeof saved.bossFight !== "boolean" ||
 				typeof saved.focus !== "boolean" ||
+				typeof saved.scrollBossName !== "string" ||
 				!validInteger(saved.bossIntroFrame, 0, BOSS_REVEAL_FRAMES.length) ||
 				!Array.isArray(saved.log) || !Array.isArray(saved.enemies) ||
 				!saved.player || typeof saved.player !== "object") {
@@ -683,6 +753,9 @@
 			if (saved.screen === "boss-intro" &&
 				(!saved.bossFight || saved.enemies.length !== 0 ||
 					saved.bossIntroFrame >= BOSS_REVEAL_FRAMES.length)) {
+				return false;
+			}
+			if (saved.screen === "boss-scroll" && !saved.scrollBossName) {
 				return false;
 			}
 			if (saved.screen === "combat" && saved.bossFight &&
@@ -694,6 +767,19 @@
 			player = saved.player;
 			if (typeof player.dungeonsCleared === "undefined") {
 				player.dungeonsCleared = player.dungeonCleared ? 1 : 0;
+			}
+			if (typeof player.chapter === "undefined") {
+				player.chapter = player.bossDefeated ? 2 : 1;
+				if (player.bossDefeated) {
+					player.dungeonsCleared = 0;
+				}
+			}
+			if (typeof player.chapterOneDungeonsCleared === "undefined") {
+				player.chapterOneDungeonsCleared = player.bossDefeated ?
+					CHAPTER_ONE_DUNGEON_COUNT : player.dungeonsCleared;
+			}
+			if (typeof player.chapterTwoBossDefeated === "undefined") {
+				player.chapterTwoBossDefeated = false;
 			}
 			if (typeof player.armor === "undefined") {
 				player.armor = "Traveler's Clothes";
@@ -716,10 +802,25 @@
 				player.ownedArmors.indexOf(player.armor) === -1 ||
 				typeof player.vessel !== "string" ||
 				typeof player.dungeonCleared !== "boolean" ||
-				!validInteger(player.dungeonsCleared, 0, DUNGEON_COUNT) ||
+				!validInteger(player.chapter, 1, 2) ||
+				!validInteger(player.dungeonsCleared, 0,
+					player.chapter === 1 ? CHAPTER_ONE_WAVE_DUNGEONS : CHAPTER_TWO_DUNGEON_COUNT) ||
+				!validInteger(player.chapterOneDungeonsCleared, 0, CHAPTER_ONE_DUNGEON_COUNT) ||
 				typeof player.bossDefeated !== "boolean" ||
+				typeof player.chapterTwoBossDefeated !== "boolean" ||
 				!Array.isArray(player.inventory) ||
 				!Array.isArray(player.skills)) {
+				return false;
+			}
+			if ((player.chapter === 1 && (player.bossDefeated || player.chapterTwoBossDefeated)) ||
+				(player.chapter === 2 &&
+					(!player.bossDefeated ||
+						player.chapterOneDungeonsCleared !== CHAPTER_ONE_DUNGEON_COUNT)) ||
+				(player.chapter === 2 &&
+					((player.chapterTwoBossDefeated &&
+						player.dungeonsCleared !== CHAPTER_TWO_DUNGEON_COUNT) ||
+						(!player.chapterTwoBossDefeated &&
+							player.dungeonsCleared > CHAPTER_TWO_WAVE_DUNGEONS)))) {
 				return false;
 			}
 
@@ -870,20 +971,27 @@
 				var clearedDungeon = state.player.dungeonsCleared + 1;
 				state.player.dungeonsCleared = clearedDungeon;
 				state.player.wave = 0;
-				var resultLines = ["You cleared " + dungeonName(clearedDungeon) + "."];
-				if (clearedDungeon < DUNGEON_COUNT) {
-					resultLines.push("Dungeon " + clearedDungeon + " of " + DUNGEON_COUNT +
+				var chapter = state.player.chapter;
+				var resultLines = ["You cleared " + dungeonName(chapter, clearedDungeon) + "."];
+				if (clearedDungeon < waveDungeonCount(chapter)) {
+					resultLines.push("Dungeon " + clearedDungeon + " of " +
+						chapterDungeonCount(chapter) +
 						" is complete. The next passage has opened.");
+				} else if (chapter === 1) {
+					resultLines.push("All six wave dungeons are cleared.");
+					resultLines.push("Polimichanous waits in the boss-only seventh dungeon.");
 				} else {
-					resultLines.push("All six dungeons are cleared.");
-					resultLines.push("Polimichanous waits in a separate boss chamber.");
+					resultLines.push("All seven wave dungeons are cleared.");
+					resultLines.push("The unnamed goddess waits in the boss-only eighth dungeon.");
 				}
 				setScreen("results", resultLines);
 				return;
 			}
 
 			state.player.wave = wave;
-			var formation = dungeonWave(state.player.dungeonsCleared + 1, wave);
+			var formation = dungeonWave(
+				state.player.chapter, state.player.dungeonsCleared + 1, wave
+			);
 			state.enemies = [];
 			for (var i = 0; i < formation.length; i++) {
 				var monster = formation[i];
@@ -894,9 +1002,12 @@
 			state.bossFight = false;
 			state.focus = false;
 			setScreen("combat", [
-				dungeonName(state.player.dungeonsCleared + 1) + " — Wave " +
+				dungeonName(state.player.chapter, state.player.dungeonsCleared + 1) + " — Wave " +
 				wave + " of " + state.player.totalWaves + "."
 			]);
+			if (state.player.chapter === 2 && state.player.dungeonsCleared === 0 && wave === 1) {
+				addLog("Organic Mass has spread through the caves beyond the first fallen god's gate.");
+			}
 			for (var i = 0; i < state.enemies.length; i++) {
 				addLog("A " + state.enemies[i].name + " appears.");
 			}
@@ -965,9 +1076,18 @@
 
 		function bossDefeated() {
 			var bossName = state.enemies[0].name;
-			state.player.bossDefeated = true;
+			if (state.player.chapter === 1) {
+				state.player.bossDefeated = true;
+				state.player.chapterOneDungeonsCleared = CHAPTER_ONE_DUNGEON_COUNT;
+				state.player.chapter = 2;
+				state.player.dungeonsCleared = 0;
+			} else {
+				state.player.chapterTwoBossDefeated = true;
+				state.player.dungeonsCleared = CHAPTER_TWO_DUNGEON_COUNT;
+			}
 			state.bossFight = false;
 			state.player.vessel = bossName;
+			state.scrollBossName = bossName;
 			state.player.strength += 4;
 			state.player.crit += 4;
 			state.player.maxHp += 15;
@@ -981,14 +1101,18 @@
 			} else if (state.player.profession === "Sorcerer") {
 				newSkill = "Magic Vines";
 			}
-			if (!hasSkill(newSkill)) {
+			var learnedSkill = !hasSkill(newSkill);
+			if (learnedSkill) {
 				state.player.skills.push(newSkill);
 			}
 			setScreen("results", [
-				"The Bone Warden collapses into dust.",
+				bossName === "Polimichanous" ?
+					"The Bone Warden collapses into dust." :
+					"The unnamed goddess falls. Her name and story await your words.",
 				"A Soul Box opens. You inherit the vessel of " + bossName + ".",
 				"Your body changes; your consciousness remains your own.",
-				"You learned " + newSkill + "."
+				learnedSkill ? "You learned " + newSkill + "." : "The vessel's power flows through you.",
+				"A weathered lore scroll rests within the Soul Box."
 			]);
 		}
 
@@ -1062,21 +1186,35 @@
 		}
 
 		function startBossFight() {
-			if (state.player.dungeonsCleared < DUNGEON_COUNT || state.player.bossDefeated) {
+			if (state.player.dungeonsCleared < waveDungeonCount(state.player.chapter) ||
+				(state.player.chapter === 1 && state.player.bossDefeated) ||
+				(state.player.chapter === 2 && state.player.chapterTwoBossDefeated)) {
 				return;
 			}
 			state.enemies = [];
 			state.bossFight = true;
 			state.bossIntroFrame = 0;
 			state.focus = false;
-			setScreen("boss-intro", ["A cold wind rolls out of the open gate."]);
+			if (state.player.chapter === 1) {
+				setScreen("boss-intro", ["A cold wind rolls out of the open gate."]);
+			} else {
+				beginBossCombat();
+				render();
+			}
 		}
 
 		function beginBossCombat() {
 			state.bossIntroFrame = BOSS_REVEAL_FRAMES.length;
-			state.enemies = [makeMonster("Polimichanous", 140, 10, 150, 120)];
+			var bossName = currentBossName();
+			if (bossName === "Polimichanous") {
+				state.enemies = [makeMonster(bossName, 140, 10, 150, 120)];
+			} else {
+				state.enemies = [makeMonster(bossName, 220, 13, 250, 200)];
+			}
 			setScreen("combat", [
-				"The Bone Warden, Polimichanous, rises from the dark.",
+				bossName === "Polimichanous" ?
+					"The Bone Warden, Polimichanous, rises from the dark." :
+					"An unnamed female god rises from the dark.",
 				"A Soul Box holds the fallen god's vessel."
 			]);
 		}
@@ -1093,14 +1231,24 @@
 
 		function visitTown() {
 			var lines = ["You are back in Darkhide, the city hidden near ancient Athens."];
-			if (state.player.bossDefeated) {
+			if (state.player.chapterTwoBossDefeated) {
+				lines = ["The unnamed goddess has fallen. The path beyond Chapter Two remains unknown."];
+			} else if (state.player.chapter === 2 && state.player.dungeonsCleared >= CHAPTER_TWO_WAVE_DUNGEONS) {
+				lines = ["The seven Organic Mass dungeons are cleared. The unnamed goddess waits in the eighth."];
+			} else if (state.player.chapter === 2 && state.player.dungeonsCleared > 0) {
+				lines = ["Chapter Two: Dungeon " + state.player.dungeonsCleared + " of " +
+					CHAPTER_TWO_DUNGEON_COUNT + " is cleared. The next passage has opened."];
+			} else if (state.player.chapter === 2) {
+				lines = ["Chapter Two begins. Organic Mass stirs in the caves beyond the first gate."];
+			} else if (state.player.bossDefeated) {
 				lines = ["Word of your triumph spreads through Darkhide."];
-			} else if (state.player.dungeonsCleared >= DUNGEON_COUNT) {
-				lines = ["The sixth dungeon is cleared. Polimichanous waits beyond it."];
+			} else if (state.player.dungeonsCleared >= CHAPTER_ONE_WAVE_DUNGEONS) {
+				lines = ["The six Chapter One wave dungeons are cleared. Polimichanous waits in the seventh."];
 			} else if (state.player.dungeonsCleared > 0) {
 				lines = ["Dungeon " + state.player.dungeonsCleared + " of " +
-					DUNGEON_COUNT + " is cleared. The next passage has opened."];
+					CHAPTER_ONE_DUNGEON_COUNT + " is cleared. The next passage has opened."];
 			}
+			state.scrollBossName = "";
 			setScreen("town", lines);
 		}
 
@@ -1214,6 +1362,8 @@
 				"     MP " + player.mp + "/" + player.maxMp +
 				"\nXP " + player.xp + "/" + player.xpToNext +
 				"     GOLD " + player.gold +
+				"\nCHAPTER " + player.chapter + "  |  DUNGEONS " + player.dungeonsCleared +
+				"/" + chapterDungeonCount(player.chapter) +
 				"\n" + player.weapon + " | " + player.armor;
 		}
 
@@ -1235,7 +1385,7 @@
 				return;
 			}
 			actions.className = ["combat", "creation", "town", "store", "weapon-store",
-				"armor-store", "status", "weapon-select", "armor-select", "boss-intro"].indexOf(state.screen) !== -1 ?
+				"armor-store", "status", "weapon-select", "armor-select", "boss-intro", "boss-scroll"].indexOf(state.screen) !== -1 ?
 				"compact" : "";
 
 			if (state.screen === "title") {
@@ -1254,12 +1404,14 @@
 			} else if (state.screen === "town") {
 				if (!hasSkill("Battle Focus")) {
 					addAction("VISIT THE GUILD", "guild", false);
-				} else if (state.player.dungeonsCleared < DUNGEON_COUNT) {
+				} else if (state.player.dungeonsCleared < waveDungeonCount(state.player.chapter)) {
 					var nextDungeon = state.player.dungeonsCleared + 1;
-					addAction("ENTER " + dungeonName(nextDungeon).toUpperCase() +
-						" (" + nextDungeon + "/6)", "dungeon", false);
-				} else if (!state.player.bossDefeated) {
-					addAction("ENTER POLIMICHANOUS' CHAMBER", "boss", false);
+					addAction("ENTER " + dungeonName(state.player.chapter, nextDungeon).toUpperCase() +
+						" (" + nextDungeon + "/" + chapterDungeonCount(state.player.chapter) + ")", "dungeon", false);
+				} else if (state.player.chapter === 1 && !state.player.bossDefeated) {
+					addAction("ENTER POLIMICHANOUS' BOSS DUNGEON (7/7)", "boss", false);
+				} else if (state.player.chapter === 2 && !state.player.chapterTwoBossDefeated) {
+					addAction("ENTER UNNAMED GODDESS' BOSS DUNGEON (8/8)", "boss", false);
 				} else {
 					addAction("REST", "rest", false);
 				}
@@ -1341,7 +1493,12 @@
 						addAction("USE MAGIC FLASK", "flask", false);
 					}
 				}
+			} else if (state.screen === "boss-scroll") {
+				addAction("RETURN TO TOWN", "town", false);
 			} else if (state.screen === "results") {
+				if (state.scrollBossName) {
+					addAction("READ LORE SCROLL", "boss-scroll", false);
+				}
 				addAction("RETURN TO TOWN", "town", false);
 			} else if (state.screen === "gameover") {
 				addAction("NEW GAME", "new-game", false);
@@ -1392,8 +1549,11 @@
 			} else if (state.screen === "town") {
 				sceneTitle.textContent = "Darkhide";
 				addParagraph(copy, "Near ancient Athens, Darkhide is sealed by a curse.");
-				addParagraph(copy, "Your mission: stop the King of Monsters. Dungeons cleared: " +
-					state.player.dungeonsCleared + "/" + DUNGEON_COUNT + ".");
+				addParagraph(copy, "Chapter " + state.player.chapter + ". Dungeons cleared: " +
+					state.player.dungeonsCleared + "/" + chapterDungeonCount(state.player.chapter) + ".");
+				if (state.player.chapter === 2) {
+					addParagraph(copy, "Organic Mass has become the main threat in the caves.");
+				}
 				addParagraph(copy, "Vessel: " + state.player.vessel + " | Weapon: " +
 					state.player.weapon + " | Armor: " + state.player.armor + ".");
 				addParagraph(copy, "Items: " + (state.player.inventory.length ?
@@ -1454,6 +1614,10 @@
 				sceneTitle.textContent = "Choose Armor";
 				addParagraph(copy, "Select armor you own. Current armor: " +
 					state.player.armor + ".");
+			} else if (state.screen === "boss-scroll") {
+				sceneTitle.textContent = "Ancient Scroll";
+				addParagraph(copy, "THE FALLEN GOD: " + state.scrollBossName);
+				addParagraph(copy, "The scroll awaits its words. Send this boss's lore to have it written here.");
 			} else if (state.screen === "boss-intro") {
 				var frame = BOSS_REVEAL_FRAMES[state.bossIntroFrame];
 				sceneTitle.textContent = frame.title;
@@ -1463,13 +1627,18 @@
 					"Polimichanous has emerged.");
 			} else if (state.screen === "combat") {
 				sceneTitle.textContent = state.bossFight ?
-					"Boss chamber" :
-					dungeonName(state.player.dungeonsCleared + 1) +
+					"Boss dungeon" :
+					dungeonName(state.player.chapter, state.player.dungeonsCleared + 1) +
 					" — Wave " + state.player.wave + " of " + state.player.totalWaves;
 				if (state.bossFight) {
-					addParagraph(copy, "Polimichanous, the Bone Warden, waits beyond the six dungeons.");
+					if (state.player.chapter === 1) {
+						addParagraph(copy, "Polimichanous, the Bone Warden, waits beyond the six wave dungeons.");
+					} else {
+						addParagraph(copy, "An unnamed female god waits beyond the seven Organic Mass dungeons.");
+					}
 					addParagraph(copy, "A Soul Box holds the fallen god's vessel.");
-				} else if (state.player.wave === 1 && state.player.dungeonsCleared === 0) {
+				} else if (state.player.wave === 1 && state.player.dungeonsCleared === 0 &&
+					state.player.chapter === 1) {
 					addParagraph(copy, "You descend into caves beneath the cursed city.");
 				}
 				for (var i = 0; i < state.enemies.length; i++) {
@@ -1477,9 +1646,9 @@
 					addParagraph(copy, enemy.name + "  " + enemy.hp + "/" + enemy.maxHp + " HP");
 				}
 			} else if (state.screen === "results") {
-				sceneTitle.textContent = state.player.bossDefeated ?
+				sceneTitle.textContent = state.scrollBossName ?
 					"Vessel inherited" : "Dungeon cleared";
-				if (state.player.bossDefeated) {
+				if (state.scrollBossName) {
 					addParagraph(copy, "The body changes. Your consciousness remains your own.");
 				}
 			} else if (state.screen === "gameover") {
@@ -1556,6 +1725,8 @@
 				startWave();
 			} else if (action === "boss") {
 				startBossFight();
+			} else if (action === "boss-scroll") {
+				setScreen("boss-scroll", []);
 			} else if (action === "boss-reveal") {
 				advanceBossReveal();
 			} else if (action === "boss-skip") {

@@ -12,11 +12,13 @@ same consciousness — the same you — persists underneath.
 
 ## Status
 
-Early prototype. The Chapter 1 slice is playable: main menu, prologue,
+Early prototype. Chapters 1 and 2 are playable: main menu, prologue,
 character creation (Warrior / Archer / Sorcerer), the town (Guild + Store),
-six 10-wave dungeons (the tutorial plus five more), a separate first chapter
-boss fight, and the first vessel swap. Bosses leave lore scrolls to read
-(the boss-specific text will be added from the author's supplied lore).
+and chapter progression. Chapter 1 has six regular 10-wave dungeons followed
+by a boss-only seventh dungeon. Chapter 2 has seven regular 10-wave dungeons
+centered on Organic Mass enemies, followed by a boss-only eighth dungeon.
+Chapter 2's goddess remains unnamed and both boss lore scrolls are blank until
+the author supplies their names and lore.
 
 Combat includes misses and enemy-specific damage ranges and accuracy. Weapons
 have fixed damage and are bought with gold in town; they do not level up.
@@ -24,7 +26,7 @@ The Status menu shows the character's stats and lets players switch owned
 weapons and armor. Armor can be bought in town and reduces incoming damage;
 its equipment model can be extended with cosmetic customization later.
 
-Chapters 2–10, the RPi5/ESP32-S3 sync system, and mobile (Android/iOS)
+Chapters 3–10, the RPi5/ESP32-S3 sync system, and mobile (Android/iOS)
 polish are still in progress.
 
 A separate, text-only browser edition for e-ink screens is in `kindle/`.
@@ -109,5 +111,5 @@ store saves separately; they are not automatically shared between devices.
   and each vessel is a strict upgrade over the last.
 
 See `docs/Chapters.txt` for the original story and `docs/Game Info.txt` for
-the original mechanics notes. These are the recovered source files; later
-chapters are not included yet.
+the original mechanics notes. Chapter 2's boss identity and lore are
+intentionally placeholders pending the author's details.

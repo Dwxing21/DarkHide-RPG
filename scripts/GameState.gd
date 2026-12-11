@@ -38,11 +38,14 @@ var owned_armors: Array = ["Traveler's Clothes"]
 
 var current_wave: int = 0
 var total_waves: int = 10
+var current_chapter: int = 1
 var dungeons_cleared: int = 0
+var chapter_one_dungeons_cleared: int = 0
 
 var vessel_name: String = "an unnamed vessel"
 var tutorial_dungeon_cleared: bool = false
 var first_boss_defeated: bool = false
+var chapter_two_boss_defeated: bool = false
 
 
 func to_save_data() -> Dictionary:
@@ -70,10 +73,13 @@ func to_save_data() -> Dictionary:
 		"owned_armors": owned_armors.duplicate(),
 		"current_wave": current_wave,
 		"total_waves": total_waves,
+		"current_chapter": current_chapter,
 		"dungeons_cleared": dungeons_cleared,
+		"chapter_one_dungeons_cleared": chapter_one_dungeons_cleared,
 		"vessel_name": vessel_name,
 		"tutorial_dungeon_cleared": tutorial_dungeon_cleared,
-		"first_boss_defeated": first_boss_defeated
+		"first_boss_defeated": first_boss_defeated,
+		"chapter_two_boss_defeated": chapter_two_boss_defeated
 	}
 
 
@@ -139,6 +145,29 @@ func load_save_data(data: Dictionary) -> bool:
 		saved_dungeons_cleared = data["dungeons_cleared"]
 	else:
 		saved_dungeons_cleared = 1 if data["tutorial_dungeon_cleared"] else 0
+	var saved_chapter: int = 1
+	if data.has("current_chapter"):
+		if typeof(data["current_chapter"]) != TYPE_INT:
+			return false
+		saved_chapter = data["current_chapter"]
+	elif data["first_boss_defeated"]:
+		saved_chapter = 2
+	var saved_chapter_one_dungeons: int = 0
+	if data.has("chapter_one_dungeons_cleared"):
+		if typeof(data["chapter_one_dungeons_cleared"]) != TYPE_INT:
+			return false
+		saved_chapter_one_dungeons = data["chapter_one_dungeons_cleared"]
+	elif data["first_boss_defeated"]:
+		saved_chapter_one_dungeons = 7
+	else:
+		saved_chapter_one_dungeons = saved_dungeons_cleared
+	var saved_chapter_two_boss_defeated: bool = false
+	if data.has("chapter_two_boss_defeated"):
+		if typeof(data["chapter_two_boss_defeated"]) != TYPE_BOOL:
+			return false
+		saved_chapter_two_boss_defeated = data["chapter_two_boss_defeated"]
+	if not data.has("current_chapter") and saved_chapter == 2:
+		saved_dungeons_cleared = 0
 
 	if data["level"] < 1 or data["max_hp"] < 1 or data["max_mp"] < 0:
 		return false
@@ -150,7 +179,21 @@ func load_save_data(data: Dictionary) -> bool:
 		return false
 	if data["current_wave"] < 0 or data["total_waves"] < 1:
 		return false
-	if saved_dungeons_cleared < 0 or saved_dungeons_cleared > 6:
+	if saved_chapter < 1 or saved_chapter > 2:
+		return false
+	if saved_chapter_one_dungeons < 0 or saved_chapter_one_dungeons > 7:
+		return false
+	if saved_dungeons_cleared < 0 or saved_dungeons_cleared > (6 if saved_chapter == 1 else 8):
+		return false
+	if (saved_chapter == 1 and data["first_boss_defeated"]) or \
+		(saved_chapter == 2 and not data["first_boss_defeated"]):
+		return false
+	if saved_chapter == 2 and saved_chapter_one_dungeons != 7:
+		return false
+	if saved_chapter == 2 and (
+		(saved_chapter_two_boss_defeated and saved_dungeons_cleared != 8) or
+		(not saved_chapter_two_boss_defeated and saved_dungeons_cleared > 7)
+	):
 		return false
 	for item in data["inventory"]:
 		if typeof(item) != TYPE_STRING:
@@ -182,10 +225,13 @@ func load_save_data(data: Dictionary) -> bool:
 	owned_armors = saved_owned_armors.duplicate()
 	current_wave = data["current_wave"]
 	total_waves = data["total_waves"]
+	current_chapter = saved_chapter
 	dungeons_cleared = saved_dungeons_cleared
+	chapter_one_dungeons_cleared = saved_chapter_one_dungeons
 	vessel_name = data["vessel_name"]
 	tutorial_dungeon_cleared = data["tutorial_dungeon_cleared"]
 	first_boss_defeated = data["first_boss_defeated"]
+	chapter_two_boss_defeated = saved_chapter_two_boss_defeated
 	return true
 
 
@@ -198,10 +244,13 @@ func reset_game(chosen_profession: String = "Warrior") -> void:
 	inventory = ["Healing Potion", "Healing Potion"]
 	skills = []
 	current_wave = 0
+	current_chapter = 1
 	dungeons_cleared = 0
+	chapter_one_dungeons_cleared = 0
 	vessel_name = "an unnamed vessel"
 	tutorial_dungeon_cleared = false
 	first_boss_defeated = false
+	chapter_two_boss_defeated = false
 	_apply_profession_defaults()
 	owned_weapons = [weapon]
 	armor = "Traveler's Clothes"
