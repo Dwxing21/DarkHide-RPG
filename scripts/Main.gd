@@ -26,6 +26,7 @@ var enemies: Array = []
 var battle_focus_active: bool = false
 var in_boss_fight: bool = false
 var store_open: bool = false
+var boss_scroll_name: String = ""
 
 
 func _ready() -> void:
@@ -337,6 +338,7 @@ func _show_char_create() -> void:
 
 func _finish_char_create(profession: String) -> void:
 	GameState.reset_game(profession)
+	boss_scroll_name = ""
 	_show_town(true)
 
 
@@ -388,6 +390,7 @@ func _visit_guild() -> void:
 
 const POTION_COST := 20
 const FLASK_COST := 15
+const PLAYER_HIT_CHANCE := 0.9
 
 
 func _visit_store() -> void:
@@ -397,6 +400,12 @@ func _visit_store() -> void:
 	_log("The shopkeeper spreads out their wares.")
 	_log("[b]Healing Potion[/b] — restores 20 HP (%d gold)" % POTION_COST)
 	_log("[b]Magic Flask[/b] — restores 15 MP (%d gold)" % FLASK_COST)
+	_log("[b]Weapons[/b] — permanent upgrades bought with gold; they do not level up.")
+	for weapon in Weapons.get_for_profession(GameState.profession):
+		if weapon["damage"] > GameState.weapon_base_damage:
+			_log("%s — %d base damage (%d gold)" % [
+				weapon["name"], weapon["damage"], weapon["cost"]
+			])
 	_update_status()
 	_show_store_actions()
 
@@ -405,6 +414,14 @@ func _show_store_actions() -> void:
 	_clear_buttons()
 	_add_button("Buy Healing Potion (%dg)" % POTION_COST, _buy_potion)
 	_add_button("Buy Magic Flask (%dg)" % FLASK_COST, _buy_flask)
+	for weapon in Weapons.get_for_profession(GameState.profession):
+		if weapon["damage"] > GameState.weapon_base_damage:
+			_add_button(
+				"Buy %s — %d damage (%dg)" % [
+					weapon["name"], weapon["damage"], weapon["cost"]
+				],
+				_buy_weapon.bind(weapon)
+			)
 	_add_button("Back", func(): _show_town(false))
 
 
@@ -424,6 +441,19 @@ func _buy_flask() -> void:
 		_log("You buy a Magic Flask.")
 	else:
 		_log("You don't have enough gold for that.")
+	_update_status()
+	_show_store_actions()
+
+
+func _buy_weapon(weapon: Dictionary) -> void:
+	if weapon["damage"] <= GameState.weapon_base_damage:
+		_log("You already carry an equal or stronger weapon.")
+	elif GameState.spend_gold(weapon["cost"]):
+		GameState.weapon = weapon["name"]
+		GameState.weapon_base_damage = weapon["damage"]
+		_log("You buy the %s. Its damage is fixed; weapon power does not level up." % weapon["name"])
+	else:
+		_log("You don't have enough gold for that weapon.")
 	_update_status()
 	_show_store_actions()
 
@@ -448,14 +478,7 @@ func _next_wave() -> void:
 	enemies.clear()
 	for m_name in wave_monsters:
 		var data: Dictionary = Monsters.get_monster(m_name)
-		enemies.append({
-			"name": data["name"],
-			"hp": data["hp"],
-			"max_hp": data["hp"],
-			"damage": data["damage"],
-			"xp": data["xp"],
-			"gold": data["gold"]
-		})
+		enemies.append(_create_enemy(data))
 
 	battle_focus_active = false
 	in_boss_fight = false
@@ -539,6 +562,11 @@ func _do_attack() -> void:
 
 	var dmg: int = GameState.get_attack_damage(battle_focus_active)
 	battle_focus_active = false
+	if randf() >= PLAYER_HIT_CHANCE:
+		_log("Your attack misses the %s!" % target["name"])
+		_enemy_turn()
+		return
+
 	target["hp"] = max(0, target["hp"] - dmg)
 	_log("You strike the %s for %d damage!" % [target["name"], dmg])
 
@@ -567,9 +595,14 @@ func _all_enemies_dead() -> bool:
 
 func _enemy_turn() -> void:
 	for e in enemies:
-		if e["hp"] > 0:
-			GameState.hp -= e["damage"]
-			_log("The %s hits you for %d damage." % [e["name"], e["damage"]])
+		if e["hp"] <= 0:
+			continue
+		if randf() >= float(e["hit_chance"]):
+			_log("The %s misses you!" % e["name"])
+			continue
+		var damage: int = randi_range(e["min_damage"], e["max_damage"])
+		GameState.hp -= damage
+		_log("The %s hits you for %d damage." % [e["name"], damage])
 
 	if GameState.hp <= 0:
 		GameState.hp = 0
@@ -611,17 +644,24 @@ func _start_boss_fight() -> void:
 		return
 	var data: Dictionary = Monsters.get_boss("Polimichanous")
 	enemies.clear()
-	enemies.append({
+	enemies.append(_create_enemy(data))
+	battle_focus_active = false
+	in_boss_fight = true
+	_show_boss_intro()
+
+
+func _create_enemy(data: Dictionary) -> Dictionary:
+	return {
 		"name": data["name"],
 		"hp": data["hp"],
 		"max_hp": data["hp"],
 		"damage": data["damage"],
+		"min_damage": data["min_damage"],
+		"max_damage": data["max_damage"],
+		"hit_chance": data["hit_chance"],
 		"xp": data["xp"],
 		"gold": data["gold"]
-	})
-	battle_focus_active = false
-	in_boss_fight = true
-	_show_boss_intro()
+	}
 
 
 func _show_boss_intro() -> void:
@@ -640,6 +680,7 @@ func _boss_defeated() -> void:
 	GameState.first_boss_defeated = true
 	in_boss_fight = false
 	current_screen = Screen.RESULTS
+	boss_scroll_name = defeated_boss_name
 	_clear_log()
 	_log("[b]The %s collapses into dust![/b]" % defeated_boss_name)
 	_log("A Soul Box materializes where it fell. As you open it, a surge of divine power floods through you...")
@@ -651,8 +692,46 @@ func _boss_defeated() -> void:
 	_log("Your body changes, but your consciousness remains your own.")
 	_log("You have learned a new skill: [b]%s[/b]!" % new_skill)
 	_update_status()
+	_show_boss_scroll_prompt()
+
+
+func _show_boss_scroll_prompt() -> void:
 	_clear_buttons()
-	_add_button("Continue", func(): _show_town(false))
+	_log("A weathered scroll rests within the Soul Box.")
+	_add_button("Read %s's Lore Scroll" % boss_scroll_name, _read_boss_scroll)
+	_add_button("Return to Town", _return_from_boss_scroll)
+
+
+func _read_boss_scroll() -> void:
+	var lore: String = Monsters.get_boss_lore(boss_scroll_name)
+	log_label.add_theme_color_override("default_color", Color(0.16, 0.13, 0.10))
+	var scroll_style := StyleBoxFlat.new()
+	scroll_style.bg_color = Color(0.79, 0.70, 0.51)
+	scroll_style.border_color = Color(0.48, 0.34, 0.18)
+	scroll_style.set_border_width_all(2)
+	scroll_style.set_corner_radius_all(10)
+	scroll_style.set_content_margin_all(24)
+	log_panel_container.add_theme_stylebox_override("panel", scroll_style)
+	log_label.custom_minimum_size.y = 320
+	_clear_log()
+	_log("[center][color=#493616]━━━━━━━━━━━━━━━━━━━━━━━━━━━━[/color]")
+	_log("[center][color=#493616][b]ANCIENT SCROLL[/b][/color]")
+	_log("[center][color=#493616]THE FALLEN GOD: %s[/color][/center]" % boss_scroll_name)
+	_log("")
+	if lore.is_empty():
+		_log("[center][i]The scroll awaits its words. Send this boss's lore to have it written here.[/i][/center]")
+	else:
+		_log(lore)
+	_clear_buttons()
+	_add_button("Return to Town", _return_from_boss_scroll)
+
+
+func _return_from_boss_scroll() -> void:
+	boss_scroll_name = ""
+	log_panel_container.remove_theme_stylebox_override("panel")
+	log_label.remove_theme_color_override("default_color")
+	log_label.custom_minimum_size.y = 240
+	_show_town(false)
 
 
 func _game_over() -> void:
@@ -687,7 +766,8 @@ func _get_save_data() -> Dictionary:
 			"enemies": enemies.duplicate(true),
 			"battle_focus_active": battle_focus_active,
 			"in_boss_fight": in_boss_fight,
-			"store_open": store_open
+			"store_open": store_open,
+			"boss_scroll_name": boss_scroll_name
 		}
 	}
 
@@ -717,6 +797,8 @@ func _continue_game() -> void:
 	battle_focus_active = saved_main["battle_focus_active"]
 	in_boss_fight = saved_main["in_boss_fight"]
 	store_open = saved_main["store_open"]
+	boss_scroll_name = saved_main.get("boss_scroll_name", "")
+	_migrate_saved_enemies()
 	title_label.visible = false
 	title_rule.visible = false
 	lore_label.visible = false
@@ -756,6 +838,8 @@ func _is_valid_main_save(data: Dictionary) -> bool:
 		return false
 	if typeof(focus) != TYPE_BOOL or typeof(boss) != TYPE_BOOL or typeof(saved_store_open) != TYPE_BOOL:
 		return false
+	if data.has("boss_scroll_name") and typeof(data["boss_scroll_name"]) != TYPE_STRING:
+		return false
 	for enemy in saved_enemies:
 		if typeof(enemy) != TYPE_DICTIONARY:
 			return false
@@ -767,9 +851,38 @@ func _is_valid_main_save(data: Dictionary) -> bool:
 		for key in ["hp", "max_hp", "damage", "xp", "gold"]:
 			if typeof(enemy[key]) != TYPE_INT:
 				return false
+		for key in ["min_damage", "max_damage"]:
+			if enemy.has(key) and typeof(enemy[key]) != TYPE_INT:
+				return false
+		if enemy.has("hit_chance") and typeof(enemy["hit_chance"]) not in [TYPE_INT, TYPE_FLOAT]:
+			return false
+		if enemy.has("min_damage") != enemy.has("max_damage"):
+			return false
+		if enemy.has("hit_chance") != enemy.has("min_damage"):
+			return false
+		if enemy.has("min_damage") and enemy["min_damage"] > enemy["max_damage"]:
+			return false
+		if enemy.has("hit_chance") and (enemy["hit_chance"] < 0.0 or enemy["hit_chance"] > 1.0):
+			return false
 		if enemy["max_hp"] < 1 or enemy["hp"] < 0 or enemy["hp"] > enemy["max_hp"]:
 			return false
 	return true
+
+
+func _migrate_saved_enemies() -> void:
+	for index in range(enemies.size()):
+		var enemy: Dictionary = enemies[index]
+		if enemy.has("min_damage") and enemy.has("max_damage") and enemy.has("hit_chance"):
+			continue
+		var stats: Dictionary
+		if in_boss_fight:
+			stats = Monsters.get_boss(enemy["name"])
+		else:
+			stats = Monsters.get_monster(enemy["name"])
+		enemy["min_damage"] = stats["min_damage"]
+		enemy["max_damage"] = stats["max_damage"]
+		enemy["hit_chance"] = stats["hit_chance"]
+		enemies[index] = enemy
 
 
 func _show_saved_results() -> void:
@@ -783,4 +896,7 @@ func _show_saved_results() -> void:
 		_log("[b]You have cleared %d of 6 dungeons.[/b]" % GameState.dungeons_cleared)
 		_log("Continue through the caves to reach the separate boss chamber.")
 	_clear_buttons()
-	_add_button("Return to Town", func(): _show_town(false))
+	if not boss_scroll_name.is_empty():
+		_show_boss_scroll_prompt()
+	else:
+		_add_button("Return to Town", func(): _show_town(false))

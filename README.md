@@ -15,7 +15,11 @@ same consciousness — the same you — persists underneath.
 Early prototype. The Chapter 1 slice is playable: main menu, prologue,
 character creation (Warrior / Archer / Sorcerer), the town (Guild + Store),
 six 10-wave dungeons (the tutorial plus five more), a separate first chapter
-boss fight, and the first vessel swap.
+boss fight, and the first vessel swap. Bosses leave lore scrolls to read
+(the boss-specific text will be added from the author's supplied lore).
+
+Combat includes misses and enemy-specific damage ranges and accuracy. Weapons
+have fixed damage and are bought with gold in town; they do not level up.
 
 Chapters 2–10, the RPi5/ESP32-S3 sync system, and mobile (Android/iOS)
 polish are still in progress.
@@ -93,9 +97,10 @@ store saves separately; they are not automatically shared between devices.
 ## Design philosophy
 
 - Tight, minimal loops — no feature bloat. Town is intentionally just a
-  Guild (bounties, skills) and a Store (consumables + level-gated weapons).
+  Guild (bounties, skills) and a Store (consumables and weapons bought with gold).
 - Linear, one-way structure — no backtracking.
-- Weapons persist across vessels; other stats reset with each new vessel,
+- Weapons persist across vessels and have fixed damage; purchase stronger
+  weapons rather than leveling them. Other stats reset with each new vessel,
   and each vessel is a strict upgrade over the last.
 
 See `docs/Chapters.txt` for the original story and `docs/Game Info.txt` for

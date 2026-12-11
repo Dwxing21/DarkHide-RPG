@@ -262,12 +262,9 @@ func apply_vessel_upgrade(new_vessel_name: String) -> void:
 		skills.append(new_skill)
 
 
-# Flat % per-level damage scaling, per the DARKHIDE design doc:
-# damage = base_weapon_damage * (1 + 0.05 * level) * stat_modifier
 func get_attack_damage(is_skill_boosted: bool = false) -> int:
 	var stat_mod: float = 1.0 + (float(strength) * 0.02)
-	var level_mod: float = 1.0 + (0.05 * float(level - 1))
-	var dmg: float = float(weapon_base_damage) * level_mod * stat_mod
+	var dmg: float = float(weapon_base_damage) * stat_mod
 
 	if is_skill_boosted:
 		dmg *= 1.2  # Battle Focus: +20% damage this round
