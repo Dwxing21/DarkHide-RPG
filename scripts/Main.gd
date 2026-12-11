@@ -8,6 +8,8 @@ extends Control
 
 enum Screen { TITLE, CHAR_CREATE, TOWN, COMBAT, RESULTS, GAME_OVER, PROLOGUE }
 
+const WeaponCatalog = preload("res://scripts/Weapons.gd")
+
 var current_screen: int = Screen.TITLE
 var prologue_page: int = 0
 
@@ -401,7 +403,7 @@ func _visit_store() -> void:
 	_log("[b]Healing Potion[/b] — restores 20 HP (%d gold)" % POTION_COST)
 	_log("[b]Magic Flask[/b] — restores 15 MP (%d gold)" % FLASK_COST)
 	_log("[b]Weapons[/b] — permanent upgrades bought with gold; they do not level up.")
-	for weapon in Weapons.get_for_profession(GameState.profession):
+	for weapon in WeaponCatalog.get_for_profession(GameState.profession):
 		if weapon["damage"] > GameState.weapon_base_damage:
 			_log("%s — %d base damage (%d gold)" % [
 				weapon["name"], weapon["damage"], weapon["cost"]
@@ -414,7 +416,7 @@ func _show_store_actions() -> void:
 	_clear_buttons()
 	_add_button("Buy Healing Potion (%dg)" % POTION_COST, _buy_potion)
 	_add_button("Buy Magic Flask (%dg)" % FLASK_COST, _buy_flask)
-	for weapon in Weapons.get_for_profession(GameState.profession):
+	for weapon in WeaponCatalog.get_for_profession(GameState.profession):
 		if weapon["damage"] > GameState.weapon_base_damage:
 			_add_button(
 				"Buy %s — %d damage (%dg)" % [
