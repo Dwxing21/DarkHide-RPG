@@ -5,7 +5,10 @@ extends Control
 # A simple screen-based state machine for the prologue, chapters, and combat.
 # =========================================================
 
-enum Screen { TITLE, CHAR_CREATE, TOWN, COMBAT, RESULTS, GAME_OVER, PROLOGUE, STATUS, WEAPON_SELECT, ARMOR_SELECT }
+enum Screen {
+	TITLE, CHAR_CREATE, TOWN, COMBAT, RESULTS, GAME_OVER, PROLOGUE, STATUS,
+	WEAPON_SELECT, ARMOR_SELECT, ADMIN_CONSOLE
+}
 
 const WeaponCatalog = preload("res://scripts/Weapons.gd")
 const ArmorCatalog = preload("res://scripts/Armors.gd")
@@ -23,6 +26,8 @@ var button_box: VBoxContainer
 var status_bar: PanelContainer
 var status_label: Label
 var save_button: Button
+var save_exit_button: Button
+var admin_command_input: LineEdit
 
 var enemies: Array = []
 var battle_focus_active: bool = false
@@ -169,23 +174,35 @@ func _build_layout() -> void:
 	status_bar.custom_minimum_size = Vector2(0, 72)
 	root_vbox.add_child(status_bar)
 
-	var status_row := HBoxContainer.new()
-	status_row.add_theme_constant_override("separation", 16)
-	status_bar.add_child(status_row)
+	var status_content := VBoxContainer.new()
+	status_content.add_theme_constant_override("separation", 6)
+	status_bar.add_child(status_content)
 
 	status_label = Label.new()
 	status_label.text = ""
-	status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	status_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	status_row.add_child(status_label)
+	status_content.add_child(status_label)
+
+	var status_actions := HBoxContainer.new()
+	status_actions.alignment = BoxContainer.ALIGNMENT_END
+	status_actions.add_theme_constant_override("separation", 8)
+	status_content.add_child(status_actions)
 
 	save_button = Button.new()
 	save_button.text = "Save"
 	save_button.custom_minimum_size = Vector2(88, 42)
 	save_button.visible = false
 	save_button.pressed.connect(_save_current_game)
-	status_row.add_child(save_button)
+	status_actions.add_child(save_button)
+
+	save_exit_button = Button.new()
+	save_exit_button.text = "Save & Exit"
+	save_exit_button.tooltip_text = "Save and return to the title screen"
+	save_exit_button.custom_minimum_size = Vector2(136, 42)
+	save_exit_button.visible = false
+	save_exit_button.pressed.connect(_save_exit_to_title)
+	status_actions.add_child(save_exit_button)
 
 	log_panel_container = PanelContainer.new()
 	log_panel_container.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -199,6 +216,13 @@ func _build_layout() -> void:
 	log_label.scroll_following = true
 	log_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	log_panel_container.add_child(log_label)
+
+	admin_command_input = LineEdit.new()
+	admin_command_input.placeholder_text = "Enter a command (try help)"
+	admin_command_input.custom_minimum_size.y = 44
+	admin_command_input.visible = false
+	admin_command_input.text_submitted.connect(_run_admin_command)
+	root_vbox.add_child(admin_command_input)
 
 	button_box = VBoxContainer.new()
 	button_box.custom_minimum_size = Vector2(0, 0)
@@ -239,6 +263,7 @@ func _update_status() -> void:
 	var gs := GameState
 	status_bar.visible = true
 	save_button.visible = true
+	save_exit_button.visible = true
 	log_panel_container.visible = true
 	status_label.text = "%s the %s  |  Lv.%d\nHP %d/%d   MP %d/%d   XP %d/%d   Gold %d" % [
 		gs.player_name, gs.profession, gs.level,
@@ -253,16 +278,50 @@ func _update_status() -> void:
 	_autosave_current_game()
 
 
+func _input(event: InputEvent) -> void:
+	if current_screen != Screen.TOWN or store_open:
+		return
+
+	var pointer_position: Vector2
+	if event is InputEventMouseButton:
+		var mouse_event := event as InputEventMouseButton
+		if not mouse_event.pressed or mouse_event.button_index != MOUSE_BUTTON_LEFT:
+			return
+		pointer_position = mouse_event.position
+	elif event is InputEventScreenTouch:
+		var touch_event := event as InputEventScreenTouch
+		if not touch_event.pressed:
+			return
+		pointer_position = touch_event.position
+	else:
+		return
+
+	var viewport_size := get_viewport_rect().size
+	var moon_center := Vector2(viewport_size.x * 0.78125, viewport_size.y * (210.0 / 900.0))
+	var moon_hit_area := Rect2(
+		moon_center - Vector2(viewport_size.x * 0.04, viewport_size.y * 0.065),
+		Vector2(viewport_size.x * 0.08, viewport_size.y * 0.13)
+	)
+	if moon_hit_area.has_point(pointer_position):
+		_show_admin_console()
+		get_viewport().set_input_as_handled()
+
+
 # ---------------- MAIN MENU ----------------
 
-func _show_main_menu() -> void:
+func _show_main_menu(notice: String = "") -> void:
 	current_screen = Screen.TITLE
+	admin_command_input.visible = false
 	title_label.visible = true
 	title_rule.visible = true
 	lore_label.visible = true
+	lore_label.text = "Darkhide lies hidden in the mountains near ancient Athens, sealed away by a curse.\nCaves below hide gates torn open by fallen gods. Claim their vessels; your consciousness endures."
+	if not notice.is_empty():
+		lore_label.text += "\n\n" + notice
 	status_label.text = ""
 	status_bar.visible = false
 	save_button.visible = false
+	save_exit_button.visible = false
 	log_panel_container.visible = false
 	_clear_log()
 	_clear_buttons()
@@ -286,11 +345,13 @@ func _show_prologue() -> void:
 
 func _show_prologue_page() -> void:
 	current_screen = Screen.PROLOGUE
+	admin_command_input.visible = false
 	title_label.visible = false
 	title_rule.visible = false
 	lore_label.visible = false
 	status_bar.visible = false
 	save_button.visible = false
+	save_exit_button.visible = false
 	log_panel_container.visible = true
 	_clear_log()
 
@@ -326,11 +387,13 @@ func _advance_prologue() -> void:
 
 func _show_char_create() -> void:
 	current_screen = Screen.CHAR_CREATE
+	admin_command_input.visible = false
 	title_label.visible = false
 	title_rule.visible = false
 	lore_label.visible = false
 	status_bar.visible = false
 	save_button.visible = false
+	save_exit_button.visible = false
 	log_panel_container.visible = true
 	_clear_log()
 	_log("Choose your profession:")
@@ -360,11 +423,12 @@ func _chapter_dungeon_count() -> int:
 
 
 func _current_boss_name() -> String:
-	return "Polimichanous" if GameState.current_chapter == 1 else "Unnamed Goddess"
+	return "Polimichanous" if GameState.current_chapter == 1 else "Pantina"
 
 
 func _show_town(first_time: bool = false) -> void:
 	current_screen = Screen.TOWN
+	admin_command_input.visible = false
 	store_open = false
 	_update_status()
 	_clear_log()
@@ -374,9 +438,9 @@ func _show_town(first_time: bool = false) -> void:
 		_log("Caves beneath the mountains conceal gates torn open by fallen gods.")
 		_log("Your mission: stop the King of Monsters from reaching our world.")
 	elif GameState.chapter_two_boss_defeated:
-		_log("The unnamed goddess has fallen. The path beyond Chapter Two remains unknown.")
+		_log("Pantina has fallen. The path beyond Chapter Two remains unknown.")
 	elif GameState.current_chapter == 2 and GameState.dungeons_cleared >= 7:
-		_log("The seven Organic Mass dungeons are cleared. The unnamed goddess waits in the eighth.")
+		_log("The seven Organic Mass dungeons are cleared. Pantina waits in the eighth.")
 	elif GameState.current_chapter == 1 and GameState.dungeons_cleared >= 6:
 		_log("The six dungeons are cleared. Polimichanous waits in the seventh, boss-only dungeon.")
 	elif GameState.dungeons_cleared > 0:
@@ -386,7 +450,8 @@ func _show_town(first_time: bool = false) -> void:
 			_chapter_dungeon_count()
 		])
 	elif GameState.current_chapter == 2:
-		_log("Chapter Two begins. Organic Mass stirs in the caves beyond the first gate.")
+		_log("With Polimichanous's soul at peace, the world grows quiet—but not for long.")
+		_log("His little sister Pantina watches as Organic Mass stirs beyond the gate.")
 	else:
 		_log("You are back in town.")
 	_clear_buttons()
@@ -402,12 +467,111 @@ func _show_town(first_time: bool = false) -> void:
 		var next_dungeon := GameState.dungeons_cleared + 1
 		_add_button("Enter %s (%d/8)" % [Monsters.get_dungeon_name(2, next_dungeon), next_dungeon], _start_dungeon)
 	elif GameState.current_chapter == 2 and not GameState.chapter_two_boss_defeated:
-		_add_button("Enter the Unnamed Goddess's Boss Dungeon (8/8)", _start_boss_fight)
+		_add_button("Enter Pantina's Boss Dungeon (8/8)", _start_boss_fight)
 	else:
 		_add_button("Rest", func(): _show_town(false))
 
 	_add_button("Visit the Store", _visit_store)
 	_add_button("Status / Equipment", _show_status_menu)
+
+
+func _show_admin_console() -> void:
+	if current_screen != Screen.TOWN or store_open:
+		return
+	current_screen = Screen.ADMIN_CONSOLE
+	admin_command_input.visible = true
+	_update_status()
+	_clear_log()
+	_log("[b]Town Admin Console[/b]")
+	_log("Enter a command, or choose Help to see available commands.")
+	_show_admin_console_actions()
+	admin_command_input.grab_focus()
+
+
+func _show_admin_console_actions() -> void:
+	_clear_buttons()
+	_add_button("Run Command", _run_admin_command_from_button)
+	_add_button("Help", _show_admin_help)
+	_add_button("Back to Town", func(): _show_town(false))
+
+
+func _run_admin_command_from_button() -> void:
+	_run_admin_command(admin_command_input.text)
+
+
+func _run_admin_command(command_text: String) -> void:
+	if current_screen != Screen.ADMIN_CONSOLE:
+		return
+	command_text = command_text.strip_edges()
+	admin_command_input.clear()
+	if command_text.is_empty():
+		return
+
+	var parts := command_text.split(" ", false, 1)
+	var command := parts[0].to_lower()
+	var argument := parts[1].strip_edges() if parts.size() > 1 else ""
+	match command:
+		"help":
+			if argument.is_empty():
+				_show_admin_help()
+			else:
+				_log("Usage: help")
+		"heal":
+			if not argument.is_empty():
+				_log("Usage: heal")
+			else:
+				GameState.hp = GameState.max_hp
+				GameState.mp = GameState.max_mp
+				_log("Restored HP and MP to full.")
+		"gold":
+			if not argument.is_valid_int():
+				_log("Usage: gold <amount> (1–1,000,000)")
+			else:
+				var amount := argument.to_int()
+				if amount < 1 or amount > 1000000 or GameState.gold > 1000000000 - amount:
+					_log("Gold amount is outside the permitted range.")
+				else:
+					GameState.add_gold(amount)
+					_log("Added %d gold. Current gold: %d." % [amount, GameState.gold])
+		"level":
+			if not argument.is_valid_int():
+				_log("Usage: level <target> (1–100; levels can only increase)")
+			else:
+				var target_level := argument.to_int()
+				if target_level < GameState.level or target_level > 100 or target_level < 1:
+					_log("Target level must be at least your current level and no higher than 100.")
+				else:
+					while GameState.level < target_level:
+						GameState.add_xp(GameState.xp_to_next - GameState.xp)
+					_log("Player level is now %d." % GameState.level)
+		"unlock":
+			if not argument.is_empty():
+				_log("Usage: unlock")
+			elif GameState.dungeons_cleared >= _chapter_wave_dungeon_count():
+				_log("The current chapter's boss-only dungeon is already unlocked.")
+			else:
+				GameState.dungeons_cleared = _chapter_wave_dungeon_count()
+				GameState.current_wave = 0
+				_log("Unlocked Chapter %d's boss-only dungeon (%d/%d)." % [
+					GameState.current_chapter,
+					GameState.dungeons_cleared,
+					_chapter_dungeon_count()
+				])
+		_:
+			_log("Unknown command: %s. Type help to list commands." % command)
+
+	_update_status()
+	_show_admin_console_actions()
+
+
+func _show_admin_help() -> void:
+	_clear_log()
+	_log("[b]Admin Commands[/b]")
+	_log("help — list available commands")
+	_log("heal — restore HP and MP to full")
+	_log("gold <amount> — add 1 to 1,000,000 gold")
+	_log("level <target> — raise your level (1–100; cannot lower it)")
+	_log("unlock — complete this chapter's regular dungeons and open its boss-only dungeon")
 
 
 func _visit_guild() -> void:
@@ -790,7 +954,7 @@ func _dungeon_cleared() -> void:
 	elif GameState.current_chapter == 1:
 		_log("All six wave dungeons are cleared. Polimichanous waits in the boss-only seventh dungeon.")
 	else:
-		_log("All seven wave dungeons are cleared. The unnamed goddess waits in the boss-only eighth dungeon.")
+		_log("All seven wave dungeons are cleared. Pantina waits in the boss-only eighth dungeon.")
 	_update_status()
 	_clear_buttons()
 	_add_button("Return to Town", func(): _show_town(false))
@@ -837,13 +1001,17 @@ func _show_boss_intro() -> void:
 		_log("Polimichanous, the Bone Warden, guards the gate at the heart of the dungeon.")
 		_log("Defeating the boss will reveal the first godly vessel in a Soul Box.")
 	else:
-		_log("An unnamed female god awaits in the final dungeon. Her story and name remain to be told.")
+		_log("Pantina, the all-seeing god, awaits in the final dungeon.")
+		_log("Her huge eye, arms, legs, and supernova-topped staff mark her presence.")
 		_log("Defeating the boss will reveal her vessel in a Soul Box.")
 	_show_combat_actions()
 
 
 func _boss_defeated() -> void:
 	var defeated_boss_name: String = enemies[0]["name"]
+	if defeated_boss_name == "Unnamed Goddess":
+		defeated_boss_name = "Pantina"
+		enemies[0]["name"] = defeated_boss_name
 	if GameState.current_chapter == 1:
 		GameState.first_boss_defeated = true
 		GameState.chapter_one_dungeons_cleared = 7
@@ -856,7 +1024,10 @@ func _boss_defeated() -> void:
 	current_screen = Screen.RESULTS
 	boss_scroll_name = defeated_boss_name
 	_clear_log()
-	_log("[b]The %s collapses into dust![/b]" % defeated_boss_name)
+	if defeated_boss_name == "Polimichanous":
+		_log("[b]The %s collapses into dust![/b]" % defeated_boss_name)
+	else:
+		_log("[b]%s is defeated![/b]" % defeated_boss_name)
 	_log("A Soul Box materializes where it fell. As you open it, a surge of divine power floods through you...")
 
 	var skill_count_before_upgrade := GameState.skills.size()
@@ -914,6 +1085,7 @@ func _game_over() -> void:
 	current_screen = Screen.GAME_OVER
 	_update_status()
 	save_button.visible = false
+	save_exit_button.visible = false
 	_clear_log()
 	_log("[b]You have fallen...[/b]")
 	_log("Darkness takes you.")
@@ -928,9 +1100,16 @@ func _save_current_game() -> void:
 		_log("[color=#ff7777]Save failed: %s[/color]" % SaveManager.last_error)
 
 
+func _save_exit_to_title() -> void:
+	if not SaveManager.save_game(_get_save_data()):
+		_log("[color=#ff7777]Save failed; staying in the game: %s[/color]" % SaveManager.last_error)
+		return
+	_show_main_menu("Game saved. You can continue from the title screen.")
+
+
 func _autosave_current_game() -> void:
 	if not [Screen.TOWN, Screen.COMBAT, Screen.RESULTS, Screen.STATUS,
-		Screen.WEAPON_SELECT, Screen.ARMOR_SELECT].has(current_screen):
+		Screen.WEAPON_SELECT, Screen.ARMOR_SELECT, Screen.ADMIN_CONSOLE].has(current_screen):
 		return
 	SaveManager.save_game(_get_save_data())
 
@@ -939,7 +1118,7 @@ func _get_save_data() -> Dictionary:
 	return {
 		"game_state": GameState.to_save_data(),
 		"main_state": {
-			"screen": current_screen,
+			"screen": Screen.TOWN if current_screen == Screen.ADMIN_CONSOLE else current_screen,
 			"enemies": enemies.duplicate(true),
 			"battle_focus_active": battle_focus_active,
 			"in_boss_fight": in_boss_fight,

@@ -73,9 +73,9 @@ static func get_boss(boss_name: String) -> Dictionary:
 				"min_damage": 8, "max_damage": 13, "hit_chance": 0.72,
 				"xp": 150, "gold": 120
 			}
-		"Unnamed Goddess":
+		"Pantina", "Unnamed Goddess":
 			return {
-				"name": "Unnamed Goddess", "hp": 220, "damage": 13,
+				"name": "Pantina", "hp": 220, "damage": 13,
 				"min_damage": 10, "max_damage": 16, "hit_chance": 0.7,
 				"xp": 250, "gold": 200
 			}
@@ -90,7 +90,9 @@ static func get_boss(boss_name: String) -> Dictionary:
 static func get_boss_lore(boss_name: String) -> String:
 	match boss_name:
 		"Polimichanous":
-			return ""
+			return "One of the smartest of the 20 ancient gods, Polimichanous helped create many of the world's inventions. His blessing can still be found on swords and other weapons. During the Great War, a fire machine he had built was sabotaged and burned him, leaving only his skeleton."
+		"Pantina", "Unnamed Goddess":
+			return "Pantina is Polimichanous's little sister and the all-seeing god. Her body is a huge eye, with two arms and two legs. She can see everything everywhere, including a person's strengths and weaknesses, but cannot see the past or future. The Time Twins made one exception when they welcomed her into the pantheon: she can predict up to ten seconds into the future. She wields a staff topped with a supernova, which grants her powers over time."
 		_:
 			return ""
 

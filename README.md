@@ -17,14 +17,18 @@ character creation (Warrior / Archer / Sorcerer), the town (Guild + Store),
 and chapter progression. Chapter 1 has six regular 10-wave dungeons followed
 by a boss-only seventh dungeon. Chapter 2 has seven regular 10-wave dungeons
 centered on Organic Mass enemies, followed by a boss-only eighth dungeon.
-Chapter 2's goddess remains unnamed and both boss lore scrolls are blank until
-the author supplies their names and lore.
+Chapter 1's boss lore is in `docs/Chapter one boss lore.txt`; Chapter 2's
+boss is Pantina, the all-seeing god, whose lore is in `docs/Chapter 2.txt`.
+Both scrolls display the supplied lore after their bosses are defeated.
 
 Combat includes misses and enemy-specific damage ranges and accuracy. Weapons
 have fixed damage and are bought with gold in town; they do not level up.
 The Status menu shows the character's stats and lets players switch owned
 weapons and armor. Armor can be bought in town and reduces incoming damage;
 its equipment model can be extended with cosmetic customization later.
+The town's moon opens an admin console with help, healing, gold, level, and
+dungeon-unlock commands. **Save & Exit** stores progress and returns to the
+title screen.
 
 Chapters 3–10, the RPi5/ESP32-S3 sync system, and mobile (Android/iOS)
 polish are still in progress.
@@ -110,6 +114,6 @@ store saves separately; they are not automatically shared between devices.
   weapons rather than leveling them. Other stats reset with each new vessel,
   and each vessel is a strict upgrade over the last.
 
-See `docs/Chapters.txt` for the original story and `docs/Game Info.txt` for
-the original mechanics notes. Chapter 2's boss identity and lore are
-intentionally placeholders pending the author's details.
+See `docs/Chapters.txt` and `docs/Chapter 2.txt` for the story, and
+`docs/Game Info.txt` for the original mechanics notes. The boss-specific lore
+source files are in `docs/`.

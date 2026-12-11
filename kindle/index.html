@@ -193,6 +193,7 @@
 		}
 
 		#save-button[hidden],
+		#save-exit-button[hidden],
 		#status[hidden] {
 			display: none;
 		}
@@ -256,9 +257,11 @@
 				font-size: 14px;
 			}
 
-			#save-button {
+			#save-button,
+			#save-exit-button {
 				font-size: 15px;
 				min-height: 38px;
+				width: 100%;
 			}
 		}
 
@@ -284,6 +287,7 @@
 		</section>
 		<div id="actions"></div>
 		<button id="save-button" type="button" hidden>Save game</button>
+		<button id="save-exit-button" type="button" hidden>Save &amp; Exit to Title</button>
 		<p id="notice" role="status" hidden></p>
 	</main>
 
@@ -333,7 +337,12 @@
 			"Organic Mass": { minDamage: 5, maxDamage: 8, hitChance: 0.74 },
 			"Organic Mass Tendril": { minDamage: 6, maxDamage: 10, hitChance: 0.68 },
 			"Organic Mass Brute": { minDamage: 8, maxDamage: 12, hitChance: 0.62 },
+			"Pantina": { minDamage: 10, maxDamage: 16, hitChance: 0.7 },
 			"Unnamed Goddess": { minDamage: 10, maxDamage: 16, hitChance: 0.7 }
+		};
+		var BOSS_LORE = {
+			"Polimichanous": "One of the smartest of the 20 ancient gods, Polimichanous helped create many of the world's inventions. His blessing can still be found on swords and other weapons. During the Great War, a fire machine he had built was sabotaged and burned him, leaving only his skeleton.",
+			"Pantina": "Pantina is Polimichanous's little sister and the all-seeing god. Her body is a huge eye, with two arms and two legs. She can see everything everywhere, including a person's strengths and weaknesses, but cannot see the past or future. The Time Twins made one exception when they welcomed her into the pantheon: she can predict up to ten seconds into the future. She wields a staff topped with a supernova, which grants her powers over time."
 		};
 		var PLAYER_HIT_CHANCE = 0.9;
 		var BOSS_REVEAL_FRAMES = [
@@ -445,6 +454,7 @@
 		var status = document.getElementById("status");
 		var notice = document.getElementById("notice");
 		var saveButton = document.getElementById("save-button");
+		var saveExitButton = document.getElementById("save-exit-button");
 
 		function newPlayer(profession) {
 			var player = {
@@ -636,7 +646,11 @@
 		}
 
 		function currentBossName() {
-			return state.player.chapter === 1 ? "Polimichanous" : "Unnamed Goddess";
+			return state.player.chapter === 1 ? "Polimichanous" : "Pantina";
+		}
+
+		function bossLore(name) {
+			return BOSS_LORE[name === "Unnamed Goddess" ? "Pantina" : name] || "";
 		}
 
 		function dungeonName(chapter, number) {
@@ -952,6 +966,19 @@
 			render();
 		}
 
+		function saveAndExitToTitle() {
+			try {
+				window.localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+			} catch (error) {
+				noticeText = "Save failed. This browser blocked local storage; staying in the game.";
+				render();
+				return;
+			}
+			state = { screen: "title", log: [] };
+			noticeText = "Game saved. Continue from the title screen.";
+			render();
+		}
+
 		function loadGame() {
 			var saved = readSave();
 			if (!saved) {
@@ -982,7 +1009,7 @@
 					resultLines.push("Polimichanous waits in the boss-only seventh dungeon.");
 				} else {
 					resultLines.push("All seven wave dungeons are cleared.");
-					resultLines.push("The unnamed goddess waits in the boss-only eighth dungeon.");
+					resultLines.push("Pantina waits in the boss-only eighth dungeon.");
 				}
 				setScreen("results", resultLines);
 				return;
@@ -1076,6 +1103,10 @@
 
 		function bossDefeated() {
 			var bossName = state.enemies[0].name;
+			if (bossName === "Unnamed Goddess") {
+				bossName = "Pantina";
+				state.enemies[0].name = bossName;
+			}
 			if (state.player.chapter === 1) {
 				state.player.bossDefeated = true;
 				state.player.chapterOneDungeonsCleared = CHAPTER_ONE_DUNGEON_COUNT;
@@ -1108,7 +1139,7 @@
 			setScreen("results", [
 				bossName === "Polimichanous" ?
 					"The Bone Warden collapses into dust." :
-					"The unnamed goddess falls. Her name and story await your words.",
+					"Pantina, the all-seeing god, is defeated.",
 				"A Soul Box opens. You inherit the vessel of " + bossName + ".",
 				"Your body changes; your consciousness remains your own.",
 				learnedSkill ? "You learned " + newSkill + "." : "The vessel's power flows through you.",
@@ -1214,7 +1245,7 @@
 			setScreen("combat", [
 				bossName === "Polimichanous" ?
 					"The Bone Warden, Polimichanous, rises from the dark." :
-					"An unnamed female god rises from the dark.",
+					"Pantina, the all-seeing god, rises with her supernova-topped staff.",
 				"A Soul Box holds the fallen god's vessel."
 			]);
 		}
@@ -1232,14 +1263,17 @@
 		function visitTown() {
 			var lines = ["You are back in Darkhide, the city hidden near ancient Athens."];
 			if (state.player.chapterTwoBossDefeated) {
-				lines = ["The unnamed goddess has fallen. The path beyond Chapter Two remains unknown."];
+				lines = ["Pantina has fallen. The path beyond Chapter Two remains unknown."];
 			} else if (state.player.chapter === 2 && state.player.dungeonsCleared >= CHAPTER_TWO_WAVE_DUNGEONS) {
-				lines = ["The seven Organic Mass dungeons are cleared. The unnamed goddess waits in the eighth."];
+				lines = ["The seven Organic Mass dungeons are cleared. Pantina waits in the eighth."];
 			} else if (state.player.chapter === 2 && state.player.dungeonsCleared > 0) {
 				lines = ["Chapter Two: Dungeon " + state.player.dungeonsCleared + " of " +
 					CHAPTER_TWO_DUNGEON_COUNT + " is cleared. The next passage has opened."];
 			} else if (state.player.chapter === 2) {
-				lines = ["Chapter Two begins. Organic Mass stirs in the caves beyond the first gate."];
+				lines = [
+					"With Polimichanous's soul at peace, the world grows quiet—but not for long.",
+					"His little sister Pantina watches as Organic Mass stirs beyond the gate."
+				];
 			} else if (state.player.bossDefeated) {
 				lines = ["Word of your triumph spreads through Darkhide."];
 			} else if (state.player.dungeonsCleared >= CHAPTER_ONE_WAVE_DUNGEONS) {
@@ -1351,11 +1385,13 @@
 			if (!state || ["title", "creation", "prologue"].indexOf(state.screen) !== -1) {
 				status.hidden = true;
 				saveButton.hidden = true;
+				saveExitButton.hidden = true;
 				return;
 			}
 
 			status.hidden = false;
 			saveButton.hidden = state.screen === "gameover";
+			saveExitButton.hidden = state.screen === "gameover";
 			var player = state.player;
 			status.textContent = player.profession.toUpperCase() + "  |  LV " + player.level +
 				"\nHP " + player.hp + "/" + player.maxHp +
@@ -1411,7 +1447,7 @@
 				} else if (state.player.chapter === 1 && !state.player.bossDefeated) {
 					addAction("ENTER POLIMICHANOUS' BOSS DUNGEON (7/7)", "boss", false);
 				} else if (state.player.chapter === 2 && !state.player.chapterTwoBossDefeated) {
-					addAction("ENTER UNNAMED GODDESS' BOSS DUNGEON (8/8)", "boss", false);
+					addAction("ENTER PANTINA'S BOSS DUNGEON (8/8)", "boss", false);
 				} else {
 					addAction("REST", "rest", false);
 				}
@@ -1552,7 +1588,7 @@
 				addParagraph(copy, "Chapter " + state.player.chapter + ". Dungeons cleared: " +
 					state.player.dungeonsCleared + "/" + chapterDungeonCount(state.player.chapter) + ".");
 				if (state.player.chapter === 2) {
-					addParagraph(copy, "Organic Mass has become the main threat in the caves.");
+					addParagraph(copy, "Polimichanous's soul is at peace, but his little sister Pantina watches as Organic Mass stirs beyond the gate.");
 				}
 				addParagraph(copy, "Vessel: " + state.player.vessel + " | Weapon: " +
 					state.player.weapon + " | Armor: " + state.player.armor + ".");
@@ -1617,7 +1653,8 @@
 			} else if (state.screen === "boss-scroll") {
 				sceneTitle.textContent = "Ancient Scroll";
 				addParagraph(copy, "THE FALLEN GOD: " + state.scrollBossName);
-				addParagraph(copy, "The scroll awaits its words. Send this boss's lore to have it written here.");
+				addParagraph(copy, bossLore(state.scrollBossName) ||
+					"The scroll's words have yet to be recorded.");
 			} else if (state.screen === "boss-intro") {
 				var frame = BOSS_REVEAL_FRAMES[state.bossIntroFrame];
 				sceneTitle.textContent = frame.title;
@@ -1634,7 +1671,7 @@
 					if (state.player.chapter === 1) {
 						addParagraph(copy, "Polimichanous, the Bone Warden, waits beyond the six wave dungeons.");
 					} else {
-						addParagraph(copy, "An unnamed female god waits beyond the seven Organic Mass dungeons.");
+						addParagraph(copy, "Pantina waits beyond the seven Organic Mass dungeons.");
 					}
 					addParagraph(copy, "A Soul Box holds the fallen god's vessel.");
 				} else if (state.player.wave === 1 && state.player.dungeonsCleared === 0 &&
@@ -1759,6 +1796,7 @@
 		});
 
 		saveButton.addEventListener("click", saveGame);
+		saveExitButton.addEventListener("click", saveAndExitToTitle);
 		storageAvailable = probeStorage();
 		state = { screen: "title", log: [] };
 		if (!storageAvailable) {

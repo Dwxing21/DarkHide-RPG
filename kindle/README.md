@@ -6,14 +6,15 @@ scrolling, and no image assets or timed animation. Combat keeps only the latest
 three log lines visible. The prologue is split into short pages. Chapter 1 has six regular 10-wave
 dungeons and a boss-only seventh dungeon. Chapter 2 has seven regular 10-wave
 dungeons featuring Organic Mass enemies, then a boss-only eighth dungeon.
-The Chapter 2 goddess and both bosses' lore remain placeholders for the
-author's future details. Chapter 1's optional boss reveal uses four
+Chapter 2's boss is Pantina, the all-seeing god. Both bosses' supplied lore
+appears on their post-battle scrolls. Chapter 1's optional boss reveal uses four
 tap-advanced ASCII frames rather than timed animation, avoiding continuous
 e-ink refreshes. It is a browser game, not a native Kindle or jailbreak app.
 The town and store also include a Status menu for viewing character stats and
 switching owned weapons and armor. Armor can be purchased and reduces incoming
 damage; the equipment data can be extended for cosmetic armor customization
-later.
+later. **Save & Exit to Title** saves the current state before returning to the
+title screen.
 
 ## Play offline on a Kindle
 

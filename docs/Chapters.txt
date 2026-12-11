@@ -33,5 +33,6 @@ if you are a sorcerer you get the skill magic vines which grabs an enemie and de
 
 ~Chapter 2~
 The main enemies are Organic Mass. The chapter has seven standard dungeons
-with ten waves each, followed by an eighth, boss-only dungeon. The boss is a
-female god; her name and lore are intentionally left for the author to provide.
+with ten waves each, followed by an eighth, boss-only dungeon. The boss is
+Pantina, the all-seeing god and little sister of Polimichanous. Her lore is
+recorded in `Chapter 2.txt`.
