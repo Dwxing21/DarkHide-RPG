@@ -8,6 +8,10 @@ three log lines visible. The prologue is split into short pages. Chapter 1 has a
 fight with no dungeon waves attached. The optional boss reveal uses four
 tap-advanced ASCII frames rather than timed animation, avoiding continuous
 e-ink refreshes. It is a browser game, not a native Kindle or jailbreak app.
+The town and store also include a Status menu for viewing character stats and
+switching owned weapons and armor. Armor can be purchased and reduces incoming
+damage; the equipment data can be extended for cosmetic armor customization
+later.
 
 ## Play offline on a Kindle
 

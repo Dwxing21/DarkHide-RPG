@@ -3,6 +3,9 @@
 .import/
 export.cfg
 builds/
+*.exe
+*.apk
+*.aab
 
 # Linux/Editor junk
 *.tmp

@@ -8,17 +8,41 @@ class_name Monsters
 static func get_monster(monster_name: String) -> Dictionary:
 	match monster_name:
 		"Skeleton":
-			return {"name": "Skeleton", "hp": 20, "damage": 4, "xp": 10, "gold": 5}
+			return {
+				"name": "Skeleton", "hp": 20, "damage": 4,
+				"min_damage": 3, "max_damage": 5, "hit_chance": 0.78,
+				"xp": 10, "gold": 5
+			}
 		"Archer Skeleton":
-			return {"name": "Archer Skeleton", "hp": 18, "damage": 5, "xp": 15, "gold": 6}
+			return {
+				"name": "Archer Skeleton", "hp": 18, "damage": 5,
+				"min_damage": 4, "max_damage": 7, "hit_chance": 0.66,
+				"xp": 15, "gold": 6
+			}
 		"Wild Wolf":
-			return {"name": "Wild Wolf", "hp": 22, "damage": 5, "xp": 15, "gold": 6}
+			return {
+				"name": "Wild Wolf", "hp": 22, "damage": 5,
+				"min_damage": 3, "max_damage": 7, "hit_chance": 0.82,
+				"xp": 15, "gold": 6
+			}
 		"Orc":
-			return {"name": "Orc", "hp": 25, "damage": 6, "xp": 10, "gold": 5}
+			return {
+				"name": "Orc", "hp": 25, "damage": 6,
+				"min_damage": 5, "max_damage": 8, "hit_chance": 0.72,
+				"xp": 10, "gold": 5
+			}
 		"Giant Orc":
-			return {"name": "Giant Orc", "hp": 40, "damage": 8, "xp": 20, "gold": 10}
+			return {
+				"name": "Giant Orc", "hp": 40, "damage": 8,
+				"min_damage": 7, "max_damage": 11, "hit_chance": 0.58,
+				"xp": 20, "gold": 10
+			}
 		_:
-			return {"name": "Unknown", "hp": 10, "damage": 2, "xp": 5, "gold": 0}
+			return {
+				"name": "Unknown", "hp": 10, "damage": 2,
+				"min_damage": 1, "max_damage": 3, "hit_chance": 0.7,
+				"xp": 5, "gold": 0
+			}
 
 
 # The Chapter 1 boss guarding the way deeper into the caves — the fallen
@@ -26,9 +50,25 @@ static func get_monster(monster_name: String) -> Dictionary:
 static func get_boss(boss_name: String) -> Dictionary:
 	match boss_name:
 		"Polimichanous":
-			return {"name": "Polimichanous", "hp": 140, "damage": 10, "xp": 150, "gold": 120}
+			return {
+				"name": "Polimichanous", "hp": 140, "damage": 10,
+				"min_damage": 8, "max_damage": 13, "hit_chance": 0.72,
+				"xp": 150, "gold": 120
+			}
 		_:
-			return {"name": "Unknown Boss", "hp": 100, "damage": 8, "xp": 100, "gold": 50}
+			return {
+				"name": "Unknown Boss", "hp": 100, "damage": 8,
+				"min_damage": 6, "max_damage": 11, "hit_chance": 0.7,
+				"xp": 100, "gold": 50
+			}
+
+
+static func get_boss_lore(boss_name: String) -> String:
+	match boss_name:
+		"Polimichanous":
+			return ""
+		_:
+			return ""
 
 
 # Tutorial dungeon: wave 1 is two Skeletons, waves 2-10 mix
