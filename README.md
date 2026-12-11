@@ -26,9 +26,9 @@ have fixed damage and are bought with gold in town; they do not level up.
 The Status menu shows the character's stats and lets players switch owned
 weapons and armor. Armor can be bought in town and reduces incoming damage;
 its equipment model can be extended with cosmetic customization later.
-The town's moon opens an admin console with help, healing, gold, level, and
-dungeon-unlock commands. **Save & Exit** stores progress and returns to the
-title screen.
+Press **F5** in the town hub to open an admin console with help, healing,
+gold, level, and dungeon-unlock commands. **Save & Exit** stores progress and
+returns to the title screen.
 
 Chapters 3–10, the RPi5/ESP32-S3 sync system, and mobile (Android/iOS)
 polish are still in progress.
@@ -90,9 +90,10 @@ store saves separately; they are not automatically shared between devices.
 
 1. Open [Godot 4.x](https://godotengine.org/download) and import the
    `project.godot` file at the repository root.
-3. Press **F5** to run it in the editor, or use **Project → Export** to
-   build your own binary for Windows, Linux, or Android (export presets are
-   already configured in the project).
+3. Press **F5** to run it in the editor. Once the game has focus, press
+   **F5** while in the town hub to open the admin console. Use
+   **Project → Export** to build your own binary for Windows, Linux, or
+   Android (export presets are already configured in the project).
 
 ## Tech stack
 

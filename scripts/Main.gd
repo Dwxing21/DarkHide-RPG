@@ -278,33 +278,17 @@ func _update_status() -> void:
 	_autosave_current_game()
 
 
-func _input(event: InputEvent) -> void:
+func _unhandled_key_input(event: InputEvent) -> void:
 	if current_screen != Screen.TOWN or store_open:
 		return
-
-	var pointer_position: Vector2
-	if event is InputEventMouseButton:
-		var mouse_event := event as InputEventMouseButton
-		if not mouse_event.pressed or mouse_event.button_index != MOUSE_BUTTON_LEFT:
-			return
-		pointer_position = mouse_event.position
-	elif event is InputEventScreenTouch:
-		var touch_event := event as InputEventScreenTouch
-		if not touch_event.pressed:
-			return
-		pointer_position = touch_event.position
-	else:
+	if not (event is InputEventKey):
+		return
+	var key_event := event as InputEventKey
+	if not key_event.pressed or key_event.echo or key_event.keycode != KEY_F5:
 		return
 
-	var viewport_size := get_viewport_rect().size
-	var moon_center := Vector2(viewport_size.x * 0.78125, viewport_size.y * (210.0 / 900.0))
-	var moon_hit_area := Rect2(
-		moon_center - Vector2(viewport_size.x * 0.04, viewport_size.y * 0.065),
-		Vector2(viewport_size.x * 0.08, viewport_size.y * 0.13)
-	)
-	if moon_hit_area.has_point(pointer_position):
-		_show_admin_console()
-		get_viewport().set_input_as_handled()
+	_show_admin_console()
+	get_viewport().set_input_as_handled()
 
 
 # ---------------- MAIN MENU ----------------
