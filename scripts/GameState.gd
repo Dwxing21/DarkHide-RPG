@@ -1,5 +1,8 @@
 extends Node
 
+const WeaponCatalog = preload("res://scripts/Weapons.gd")
+const ArmorCatalog = preload("res://scripts/Armors.gd")
+
 # =========================================================
 # DARKHIDE - GameState (Autoload Singleton)
 # Holds the player's persistent state for the current vessel.
@@ -29,6 +32,9 @@ var skills: Array = []      # e.g. ["Battle Focus", "Slaughter"]
 
 var weapon: String = "Rusty Sword"
 var weapon_base_damage: int = 8
+var owned_weapons: Array = ["Rusty Sword"]
+var armor: String = "Traveler's Clothes"
+var owned_armors: Array = ["Traveler's Clothes"]
 
 var current_wave: int = 0
 var total_waves: int = 10
@@ -59,6 +65,9 @@ func to_save_data() -> Dictionary:
 		"skills": skills.duplicate(),
 		"weapon": weapon,
 		"weapon_base_damage": weapon_base_damage,
+		"owned_weapons": owned_weapons.duplicate(),
+		"armor": armor,
+		"owned_armors": owned_armors.duplicate(),
 		"current_wave": current_wave,
 		"total_waves": total_waves,
 		"dungeons_cleared": dungeons_cleared,
@@ -97,6 +106,32 @@ func load_save_data(data: Dictionary) -> bool:
 	for key in required_types:
 		if not data.has(key) or typeof(data[key]) != required_types[key]:
 			return false
+	var saved_profession: String = data["profession"]
+	if not ["Warrior", "Archer", "Sorcerer"].has(saved_profession):
+		return false
+	var saved_owned_weapons: Variant = data.get("owned_weapons", [data["weapon"]])
+	var saved_armor: Variant = data.get("armor", "Traveler's Clothes")
+	var saved_owned_armors: Variant = data.get("owned_armors", ["Traveler's Clothes"])
+	if typeof(saved_owned_weapons) != TYPE_ARRAY or typeof(saved_armor) != TYPE_STRING:
+		return false
+	if typeof(saved_owned_armors) != TYPE_ARRAY:
+		return false
+	for saved_weapon in saved_owned_weapons:
+		if typeof(saved_weapon) != TYPE_STRING:
+			return false
+	for saved_armor_name in saved_owned_armors:
+		if typeof(saved_armor_name) != TYPE_STRING or ArmorCatalog.get_by_name(str(saved_armor_name)).is_empty():
+			return false
+	if not saved_owned_weapons.has(data["weapon"]) or not saved_owned_armors.has(saved_armor):
+		return false
+	var saved_weapon_data: Dictionary = WeaponCatalog.get_by_name(saved_profession, str(data["weapon"]))
+	if saved_weapon_data.is_empty():
+		return false
+	for saved_weapon_name in saved_owned_weapons:
+		if WeaponCatalog.get_by_name(saved_profession, str(saved_weapon_name)).is_empty():
+			return false
+	if ArmorCatalog.get_by_name(str(saved_armor)).is_empty():
+		return false
 	var saved_dungeons_cleared: int = 0
 	if data.has("dungeons_cleared"):
 		if typeof(data["dungeons_cleared"]) != TYPE_INT:
@@ -105,9 +140,6 @@ func load_save_data(data: Dictionary) -> bool:
 	else:
 		saved_dungeons_cleared = 1 if data["tutorial_dungeon_cleared"] else 0
 
-	var saved_profession: String = data["profession"]
-	if not ["Warrior", "Archer", "Sorcerer"].has(saved_profession):
-		return false
 	if data["level"] < 1 or data["max_hp"] < 1 or data["max_mp"] < 0:
 		return false
 	if data["hp"] < 0 or data["hp"] > data["max_hp"]:
@@ -144,7 +176,10 @@ func load_save_data(data: Dictionary) -> bool:
 	inventory = data["inventory"].duplicate()
 	skills = data["skills"].duplicate()
 	weapon = data["weapon"]
-	weapon_base_damage = data["weapon_base_damage"]
+	weapon_base_damage = saved_weapon_data["damage"]
+	owned_weapons = saved_owned_weapons.duplicate()
+	armor = saved_armor
+	owned_armors = saved_owned_armors.duplicate()
 	current_wave = data["current_wave"]
 	total_waves = data["total_waves"]
 	dungeons_cleared = saved_dungeons_cleared
@@ -168,6 +203,9 @@ func reset_game(chosen_profession: String = "Warrior") -> void:
 	tutorial_dungeon_cleared = false
 	first_boss_defeated = false
 	_apply_profession_defaults()
+	owned_weapons = [weapon]
+	armor = "Traveler's Clothes"
+	owned_armors = [armor]
 
 
 func _apply_profession_defaults() -> void:

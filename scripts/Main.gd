@@ -6,9 +6,10 @@ extends Control
 # and the separate Chapter 1 boss fight.
 # =========================================================
 
-enum Screen { TITLE, CHAR_CREATE, TOWN, COMBAT, RESULTS, GAME_OVER, PROLOGUE }
+enum Screen { TITLE, CHAR_CREATE, TOWN, COMBAT, RESULTS, GAME_OVER, PROLOGUE, STATUS, WEAPON_SELECT, ARMOR_SELECT }
 
 const WeaponCatalog = preload("res://scripts/Weapons.gd")
+const ArmorCatalog = preload("res://scripts/Armors.gd")
 
 var current_screen: int = Screen.TITLE
 var prologue_page: int = 0
@@ -377,6 +378,7 @@ func _show_town(first_time: bool = false) -> void:
 		_add_button("Rest (Chapter 1 prototype complete)", func(): _show_town(false))
 
 	_add_button("Visit the Store", _visit_store)
+	_add_button("Status / Equipment", _show_status_menu)
 
 
 func _visit_guild() -> void:
@@ -403,28 +405,42 @@ func _visit_store() -> void:
 	_log("[b]Healing Potion[/b] — restores 20 HP (%d gold)" % POTION_COST)
 	_log("[b]Magic Flask[/b] — restores 15 MP (%d gold)" % FLASK_COST)
 	_log("[b]Weapons[/b] — permanent upgrades bought with gold; they do not level up.")
-	for weapon in WeaponCatalog.get_for_profession(GameState.profession):
-		if weapon["damage"] > GameState.weapon_base_damage:
-			_log("%s — %d base damage (%d gold)" % [
-				weapon["name"], weapon["damage"], weapon["cost"]
-			])
+	_log("[b]Armor[/b] — buy protective sets and switch owned armor from Status.")
 	_update_status()
 	_show_store_actions()
 
 
-func _show_store_actions() -> void:
+func _show_store_actions(category: String = "") -> void:
 	_clear_buttons()
-	_add_button("Buy Healing Potion (%dg)" % POTION_COST, _buy_potion)
-	_add_button("Buy Magic Flask (%dg)" % FLASK_COST, _buy_flask)
-	for weapon in WeaponCatalog.get_for_profession(GameState.profession):
-		if weapon["damage"] > GameState.weapon_base_damage:
+	if category.is_empty():
+		_add_button("Buy Healing Potion (%dg)" % POTION_COST, _buy_potion)
+		_add_button("Buy Magic Flask (%dg)" % FLASK_COST, _buy_flask)
+		_add_button("Weapons", func(): _show_store_actions("weapons"))
+		_add_button("Armor", func(): _show_store_actions("armor"))
+		_add_button("Status / Equipment", _show_status_menu)
+		_add_button("Back", func(): _show_town(false))
+	elif category == "weapons":
+		for weapon in WeaponCatalog.get_for_profession(GameState.profession):
+			if GameState.owned_weapons.has(weapon["name"]):
+				continue
 			_add_button(
 				"Buy %s — %d damage (%dg)" % [
 					weapon["name"], weapon["damage"], weapon["cost"]
 				],
 				_buy_weapon.bind(weapon)
 			)
-	_add_button("Back", func(): _show_town(false))
+		_add_button("Back to Store", _visit_store)
+	elif category == "armor":
+		for armor in ArmorCatalog.get_all():
+			if GameState.owned_armors.has(armor["name"]):
+				continue
+			_add_button(
+				"Buy %s — %d protection (%dg)" % [
+					armor["name"], armor["protection"], armor["cost"]
+				],
+				_buy_armor.bind(armor)
+			)
+		_add_button("Back to Store", _visit_store)
 
 
 func _buy_potion() -> void:
@@ -448,16 +464,117 @@ func _buy_flask() -> void:
 
 
 func _buy_weapon(weapon: Dictionary) -> void:
-	if weapon["damage"] <= GameState.weapon_base_damage:
-		_log("You already carry an equal or stronger weapon.")
+	if GameState.owned_weapons.has(weapon["name"]):
+		_log("You already own the %s." % weapon["name"])
 	elif GameState.spend_gold(weapon["cost"]):
+		GameState.owned_weapons.append(weapon["name"])
 		GameState.weapon = weapon["name"]
 		GameState.weapon_base_damage = weapon["damage"]
-		_log("You buy the %s. Its damage is fixed; weapon power does not level up." % weapon["name"])
+		_log("You buy and equip the %s. Its damage is fixed; weapon power does not level up." % weapon["name"])
 	else:
 		_log("You don't have enough gold for that weapon.")
 	_update_status()
-	_show_store_actions()
+	_show_store_actions("weapons")
+
+
+func _buy_armor(armor: Dictionary) -> void:
+	if GameState.owned_armors.has(armor["name"]):
+		_log("You already own the %s." % armor["name"])
+	elif GameState.spend_gold(armor["cost"]):
+		GameState.owned_armors.append(armor["name"])
+		GameState.armor = armor["name"]
+		_log("You buy and equip the %s." % armor["name"])
+	else:
+		_log("You don't have enough gold for that armor.")
+	_update_status()
+	_show_store_actions("armor")
+
+
+func _format_list(items: Array) -> String:
+	var labels := PackedStringArray()
+	for item in items:
+		labels.append(str(item))
+	return ", ".join(labels) if not labels.is_empty() else "None"
+
+
+func _show_status_menu() -> void:
+	current_screen = Screen.STATUS
+	store_open = false
+	_update_status()
+	_clear_log()
+	var armor_data: Dictionary = ArmorCatalog.get_by_name(GameState.armor)
+	_log("[b]STATUS & EQUIPMENT[/b]")
+	_log("Name: %s the %s  |  Level %d" % [
+		GameState.player_name, GameState.profession, GameState.level
+	])
+	_log("HP %d/%d  |  MP %d/%d  |  XP %d/%d" % [
+		GameState.hp, GameState.max_hp, GameState.mp, GameState.max_mp,
+		GameState.xp, GameState.xp_to_next
+	])
+	_log("Strength %d  |  Defence %d  |  Magic %d  |  Crit %d" % [
+		GameState.strength, GameState.defence, GameState.magic, GameState.crit
+	])
+	_log("Weapon: %s (%d damage)" % [
+		GameState.weapon, GameState.weapon_base_damage
+	])
+	_log("Armor: %s (+%d protection)  |  Gold %d" % [
+		GameState.armor, armor_data["protection"], GameState.gold
+	])
+	_log("Owned weapons: %s" % _format_list(GameState.owned_weapons))
+	_log("Owned armor: %s" % _format_list(GameState.owned_armors))
+	_log("Inventory: %s" % _format_list(GameState.inventory))
+	_log("Skills: %s" % _format_list(GameState.skills))
+	_clear_buttons()
+	_add_button("Change Weapon", _show_weapon_selection)
+	_add_button("Change Armor", _show_armor_selection)
+	_add_button("Back to Town", func(): _show_town(false))
+
+
+func _show_weapon_selection() -> void:
+	current_screen = Screen.WEAPON_SELECT
+	_update_status()
+	_clear_log()
+	_log("Choose an owned weapon to equip.")
+	for weapon_name in GameState.owned_weapons:
+		if weapon_name != GameState.weapon:
+			var weapon_data: Dictionary = WeaponCatalog.get_by_name(GameState.profession, weapon_name)
+			if not weapon_data.is_empty():
+				_add_button("Equip %s (%d damage)" % [
+					weapon_name, weapon_data["damage"]
+				], _equip_weapon.bind(weapon_name))
+	_add_button("Back to Status", _show_status_menu)
+
+
+func _show_armor_selection() -> void:
+	current_screen = Screen.ARMOR_SELECT
+	_update_status()
+	_clear_log()
+	_log("Choose owned armor to equip.")
+	for armor_name in GameState.owned_armors:
+		if armor_name != GameState.armor:
+			var owned_armor_data: Dictionary = ArmorCatalog.get_by_name(armor_name)
+			_add_button("Equip %s (+%d protection)" % [
+				armor_name, owned_armor_data["protection"]
+			], _equip_armor.bind(armor_name))
+	_add_button("Back to Status", _show_status_menu)
+
+
+func _equip_weapon(weapon_name: String) -> void:
+	if not GameState.owned_weapons.has(weapon_name):
+		return
+	var weapon_data: Dictionary = WeaponCatalog.get_by_name(GameState.profession, weapon_name)
+	if weapon_data.is_empty():
+		return
+	GameState.weapon = weapon_name
+	GameState.weapon_base_damage = weapon_data["damage"]
+	_show_status_menu()
+
+
+func _equip_armor(armor_name: String) -> void:
+	if not GameState.owned_armors.has(armor_name):
+		return
+	GameState.armor = armor_name
+	_show_status_menu()
 
 
 # ---------------- DUNGEONS / COMBAT ----------------
@@ -603,6 +720,9 @@ func _enemy_turn() -> void:
 			_log("The %s misses you!" % e["name"])
 			continue
 		var damage: int = randi_range(e["min_damage"], e["max_damage"])
+		var armor_data: Dictionary = ArmorCatalog.get_by_name(GameState.armor)
+		var protection: int = int(floor(float(GameState.defence) / 3.0)) + int(armor_data["protection"])
+		damage = max(1, damage - protection)
 		GameState.hp -= damage
 		_log("The %s hits you for %d damage." % [e["name"], damage])
 
@@ -755,7 +875,8 @@ func _save_current_game() -> void:
 
 
 func _autosave_current_game() -> void:
-	if not [Screen.TOWN, Screen.COMBAT, Screen.RESULTS].has(current_screen):
+	if not [Screen.TOWN, Screen.COMBAT, Screen.RESULTS, Screen.STATUS,
+		Screen.WEAPON_SELECT, Screen.ARMOR_SELECT].has(current_screen):
 		return
 	SaveManager.save_game(_get_save_data())
 
@@ -820,6 +941,12 @@ func _continue_game() -> void:
 				_show_combat_intro()
 		Screen.RESULTS:
 			_show_saved_results()
+		Screen.STATUS:
+			_show_status_menu()
+		Screen.WEAPON_SELECT:
+			_show_weapon_selection()
+		Screen.ARMOR_SELECT:
+			_show_armor_selection()
 
 
 func _show_load_error(message: String) -> void:
@@ -834,7 +961,8 @@ func _is_valid_main_save(data: Dictionary) -> bool:
 	var focus: Variant = data.get("battle_focus_active")
 	var boss: Variant = data.get("in_boss_fight")
 	var saved_store_open: Variant = data.get("store_open")
-	if typeof(screen) != TYPE_INT or not [Screen.TOWN, Screen.COMBAT, Screen.RESULTS].has(screen):
+	if typeof(screen) != TYPE_INT or not [Screen.TOWN, Screen.COMBAT, Screen.RESULTS,
+		Screen.STATUS, Screen.WEAPON_SELECT, Screen.ARMOR_SELECT].has(screen):
 		return false
 	if typeof(saved_enemies) != TYPE_ARRAY:
 		return false

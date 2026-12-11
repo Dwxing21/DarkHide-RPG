@@ -89,6 +89,12 @@
 			flex: 0 0 auto;
 		}
 
+		#copy.scrollable {
+			flex: 1 1 auto;
+			min-height: 0;
+			overflow-y: auto;
+		}
+
 		#copy p {
 			margin: 3px 0;
 		}
@@ -288,6 +294,41 @@
 		var SAVE_KEY = "darkhide-kindle-save-v1";
 		var SAVE_VERSION = 1;
 		var DUNGEON_COUNT = 6;
+		var WEAPONS = {
+			Warrior: [
+				{ name: "Rusty Sword", damage: 9, cost: 0 },
+				{ name: "Copper Sword", damage: 12, cost: 60 },
+				{ name: "Iron Sword", damage: 16, cost: 140 },
+				{ name: "Athenian Blade", damage: 22, cost: 280 }
+			],
+			Archer: [
+				{ name: "Worn Bow", damage: 7, cost: 0 },
+				{ name: "Hunting Bow", damage: 10, cost: 60 },
+				{ name: "Recurve Bow", damage: 14, cost: 140 },
+				{ name: "Composite Bow", damage: 20, cost: 280 }
+			],
+			Sorcerer: [
+				{ name: "Cracked Staff", damage: 6, cost: 0 },
+				{ name: "Ash Staff", damage: 9, cost: 60 },
+				{ name: "Oak Staff", damage: 13, cost: 140 },
+				{ name: "Astral Staff", damage: 19, cost: 280 }
+			]
+		};
+		var ARMORS = [
+			{ name: "Traveler's Clothes", protection: 0, cost: 0 },
+			{ name: "Leather Armor", protection: 2, cost: 60 },
+			{ name: "Iron Cuirass", protection: 4, cost: 150 },
+			{ name: "Shadowguard Armor", protection: 6, cost: 300 }
+		];
+		var ENEMY_PROFILES = {
+			"Skeleton": { minDamage: 3, maxDamage: 5, hitChance: 0.78 },
+			"Archer Skeleton": { minDamage: 4, maxDamage: 7, hitChance: 0.66 },
+			"Wild Wolf": { minDamage: 3, maxDamage: 7, hitChance: 0.82 },
+			"Orc": { minDamage: 5, maxDamage: 8, hitChance: 0.72 },
+			"Giant Orc": { minDamage: 7, maxDamage: 11, hitChance: 0.58 },
+			"Polimichanous": { minDamage: 8, maxDamage: 13, hitChance: 0.72 }
+		};
+		var PLAYER_HIT_CHANCE = 0.9;
 		var BOSS_REVEAL_FRAMES = [
 			{
 				title: "A gate opens",
@@ -418,6 +459,9 @@
 				skills: [],
 				weapon: "Rusty Sword",
 				weaponDamage: 8,
+				ownedWeapons: ["Rusty Sword"],
+				armor: "Traveler's Clothes",
+				ownedArmors: ["Traveler's Clothes"],
 				wave: 0,
 				totalWaves: 10,
 				vessel: "an unnamed vessel",
@@ -534,12 +578,39 @@
 			return state.player.inventory.indexOf(name) !== -1;
 		}
 
+		function getWeapon(profession, name) {
+			var catalog = WEAPONS[profession] || [];
+			for (var i = 0; i < catalog.length; i++) {
+				if (catalog[i].name === name) {
+					return catalog[i];
+				}
+			}
+			return null;
+		}
+
+		function getArmor(name) {
+			for (var i = 0; i < ARMORS.length; i++) {
+				if (ARMORS[i].name === name) {
+					return ARMORS[i];
+				}
+			}
+			return ARMORS[0];
+		}
+
 		function makeMonster(name, hp, damage, xp, gold) {
+			var profile = ENEMY_PROFILES[name] || {
+				minDamage: damage,
+				maxDamage: damage,
+				hitChance: 0.72
+			};
 			return {
 				name: name,
 				hp: hp,
 				maxHp: hp,
 				damage: damage,
+				minDamage: profile.minDamage,
+				maxDamage: profile.maxDamage,
+				hitChance: profile.hitChance,
 				xp: xp,
 				gold: gold
 			};
@@ -591,7 +662,8 @@
 		}
 
 		function validSave(saved) {
-			var screens = ["town", "guild", "store", "combat", "boss-intro", "results"];
+			var screens = ["town", "guild", "store", "combat", "boss-intro", "results",
+				"status", "weapon-select", "armor-select", "weapon-store", "armor-store"];
 			var professions = ["Warrior", "Archer", "Sorcerer"];
 			var player;
 			var i;
@@ -623,9 +695,25 @@
 			if (typeof player.dungeonsCleared === "undefined") {
 				player.dungeonsCleared = player.dungeonCleared ? 1 : 0;
 			}
+			if (typeof player.armor === "undefined") {
+				player.armor = "Traveler's Clothes";
+			}
+			if (typeof player.ownedWeapons === "undefined") {
+				player.ownedWeapons = [player.weapon];
+			}
+			if (typeof player.ownedArmors === "undefined") {
+				player.ownedArmors = ["Traveler's Clothes"];
+			}
 			if (typeof player.name !== "string" ||
 				professions.indexOf(player.profession) === -1 ||
 				typeof player.weapon !== "string" ||
+				typeof player.armor !== "string" ||
+				!Array.isArray(player.ownedWeapons) ||
+				!Array.isArray(player.ownedArmors) ||
+				!player.ownedWeapons.every(function (name) { return typeof name === "string"; }) ||
+				!player.ownedArmors.every(function (name) { return typeof name === "string"; }) ||
+				player.ownedWeapons.indexOf(player.weapon) === -1 ||
+				player.ownedArmors.indexOf(player.armor) === -1 ||
 				typeof player.vessel !== "string" ||
 				typeof player.dungeonCleared !== "boolean" ||
 				!validInteger(player.dungeonsCleared, 0, DUNGEON_COUNT) ||
@@ -663,6 +751,23 @@
 					return false;
 				}
 			}
+			for (i = 0; i < player.ownedWeapons.length; i++) {
+				if (typeof player.ownedWeapons[i] !== "string" ||
+					!getWeapon(player.profession, player.ownedWeapons[i])) {
+					return false;
+				}
+			}
+			for (i = 0; i < player.ownedArmors.length; i++) {
+				if (typeof player.ownedArmors[i] !== "string" ||
+					getArmor(player.ownedArmors[i]).name !== player.ownedArmors[i]) {
+					return false;
+				}
+			}
+			var equippedWeapon = getWeapon(player.profession, player.weapon);
+			if (!equippedWeapon) {
+				return false;
+			}
+			player.weaponDamage = equippedWeapon.damage;
 			for (i = 0; i < saved.log.length; i++) {
 				if (typeof saved.log[i] !== "string") {
 					return false;
@@ -677,6 +782,23 @@
 					!validInteger(enemy.damage, 0, 1000000) ||
 					!validInteger(enemy.xp, 0, 1000000000) ||
 					!validInteger(enemy.gold, 0, 1000000000)) {
+					return false;
+				}
+				if (typeof enemy.minDamage === "undefined" &&
+					typeof enemy.maxDamage === "undefined" &&
+					typeof enemy.hitChance === "undefined") {
+					var profile = ENEMY_PROFILES[enemy.name];
+					if (profile) {
+						enemy.minDamage = profile.minDamage;
+						enemy.maxDamage = profile.maxDamage;
+						enemy.hitChance = profile.hitChance;
+					}
+				}
+				if (!validInteger(enemy.minDamage, 0, 1000000) ||
+					!validInteger(enemy.maxDamage, enemy.minDamage, 1000000) ||
+					typeof enemy.hitChance !== "number" ||
+					!isFinite(enemy.hitChance) ||
+					enemy.hitChance < 0 || enemy.hitChance > 1) {
 					return false;
 				}
 			}
@@ -819,8 +941,17 @@
 			for (var i = 0; i < state.enemies.length; i++) {
 				var enemy = state.enemies[i];
 				if (enemy.hp > 0) {
-					state.player.hp -= enemy.damage;
-					addLog(enemy.name + " hits you for " + enemy.damage + ".");
+					if (Math.random() >= enemy.hitChance) {
+						addLog(enemy.name + " misses you.");
+						continue;
+					}
+					var damage = enemy.minDamage +
+						Math.floor(Math.random() * (enemy.maxDamage - enemy.minDamage + 1));
+					var protection = Math.floor(state.player.defence / 3) +
+						getArmor(state.player.armor).protection;
+					damage = Math.max(1, damage - protection);
+					state.player.hp -= damage;
+					addLog(enemy.name + " hits you for " + damage + ".");
 				}
 			}
 
@@ -874,13 +1005,16 @@
 			}
 
 			var player = state.player;
-			var damage = player.weaponDamage *
-				(1 + 0.05 * (player.level - 1)) *
-				(1 + player.strength * 0.02);
+			var damage = player.weaponDamage * (1 + player.strength * 0.02);
 			if (state.focus) {
 				damage *= 1.2;
 			}
 			state.focus = false;
+			if (Math.random() >= PLAYER_HIT_CHANCE) {
+				addLog("Your attack misses " + target.name + ".");
+				enemyTurn();
+				return;
+			}
 			if (Math.random() < player.crit * 0.01) {
 				damage *= 1.5;
 				addLog("Critical hit.");
@@ -983,8 +1117,74 @@
 		function visitStore() {
 			setScreen("store", [
 				"Healing Potion: restores up to 20 HP. 20 gold.",
-				"Magic Flask: restores up to 15 MP. 15 gold."
+				"Magic Flask: restores up to 15 MP. 15 gold.",
+				"Weapons and armor can be bought, then changed in Status."
 			]);
+		}
+
+		function visitWeaponStore() {
+			setScreen("weapon-store", ["Weapons are fixed-damage upgrades. Buy and equip a weapon, then switch owned weapons in Status."]);
+		}
+
+		function visitArmorStore() {
+			setScreen("armor-store", ["Armor reduces incoming damage. Buy armor here, then change your equipped set in Status."]);
+		}
+
+		function visitStatus() {
+			setScreen("status", []);
+		}
+
+		function equipWeapon(name) {
+			var weapon = getWeapon(state.player.profession, name);
+			if (state.player.ownedWeapons.indexOf(name) === -1 || !weapon) {
+				return;
+			}
+			state.player.weapon = weapon.name;
+			state.player.weaponDamage = weapon.damage;
+			setScreen("status", ["Equipped " + weapon.name + "."]);
+		}
+
+		function equipArmor(name) {
+			if (state.player.ownedArmors.indexOf(name) === -1) {
+				return;
+			}
+			state.player.armor = name;
+			setScreen("status", ["Equipped " + name + "."]);
+		}
+
+		function buyWeapon(name) {
+			var weapon = getWeapon(state.player.profession, name);
+			if (!weapon || state.player.ownedWeapons.indexOf(name) !== -1) {
+				return;
+			}
+			if (state.player.gold < weapon.cost) {
+				noticeText = "Not enough gold.";
+				render();
+				return;
+			}
+			state.player.gold -= weapon.cost;
+			state.player.ownedWeapons.push(weapon.name);
+			state.player.weapon = weapon.name;
+			state.player.weaponDamage = weapon.damage;
+			addLog("Bought and equipped " + weapon.name + ".");
+			render();
+		}
+
+		function buyArmor(name) {
+			var armor = getArmor(name);
+			if (armor.name !== name || state.player.ownedArmors.indexOf(name) !== -1) {
+				return;
+			}
+			if (state.player.gold < armor.cost) {
+				noticeText = "Not enough gold.";
+				render();
+				return;
+			}
+			state.player.gold -= armor.cost;
+			state.player.ownedArmors.push(armor.name);
+			state.player.armor = armor.name;
+			addLog("Bought and equipped " + armor.name + ".");
+			render();
 		}
 
 		function buyItem(name, cost) {
@@ -1013,12 +1213,14 @@
 				"\nHP " + player.hp + "/" + player.maxHp +
 				"     MP " + player.mp + "/" + player.maxMp +
 				"\nXP " + player.xp + "/" + player.xpToNext +
-				"     GOLD " + player.gold;
+				"     GOLD " + player.gold +
+				"\n" + player.weapon + " | " + player.armor;
 		}
 
 		function renderLog() {
 			clearNode(log);
-			if (!state || !state.log.length) {
+			log.hidden = !!state && state.screen === "status";
+			if (!state || !state.log.length || log.hidden) {
 				return;
 			}
 			var firstVisible = Math.max(0, state.log.length - 3);
@@ -1032,7 +1234,8 @@
 			if (!state) {
 				return;
 			}
-			actions.className = ["combat", "creation", "town", "store", "boss-intro"].indexOf(state.screen) !== -1 ?
+			actions.className = ["combat", "creation", "town", "store", "weapon-store",
+				"armor-store", "status", "weapon-select", "armor-select", "boss-intro"].indexOf(state.screen) !== -1 ?
 				"compact" : "";
 
 			if (state.screen === "title") {
@@ -1061,12 +1264,61 @@
 					addAction("REST", "rest", false);
 				}
 				addAction("VISIT THE STORE", "store", false);
+				addAction("STATUS / EQUIPMENT", "status", false);
 			} else if (state.screen === "guild") {
 				addAction("BACK TO TOWN", "town", false);
 			} else if (state.screen === "store") {
 				addAction("BUY HEALING POTION (20 GOLD)", "buy-potion", false);
 				addAction("BUY MAGIC FLASK (15 GOLD)", "buy-flask", false);
+				addAction("WEAPONS", "weapon-store", false);
+				addAction("ARMOR", "armor-store", false);
+				addAction("STATUS / EQUIPMENT", "status", false);
 				addAction("BACK TO TOWN", "town", false);
+			} else if (state.screen === "weapon-store") {
+				var weapons = WEAPONS[state.player.profession] || [];
+				for (var weaponIndex = 0; weaponIndex < weapons.length; weaponIndex++) {
+					var weapon = weapons[weaponIndex];
+					if (state.player.ownedWeapons.indexOf(weapon.name) === -1) {
+						addAction("BUY " + weapon.name.toUpperCase() + " (" +
+							weapon.damage + " DMG, " + weapon.cost + " GOLD)",
+							"buy-weapon", false, weapon.name);
+					}
+				}
+				addAction("BACK TO STORE", "store", false);
+			} else if (state.screen === "armor-store") {
+				for (var armorIndex = 0; armorIndex < ARMORS.length; armorIndex++) {
+					var armor = ARMORS[armorIndex];
+					if (armor.cost > 0 && state.player.ownedArmors.indexOf(armor.name) === -1) {
+						addAction("BUY " + armor.name.toUpperCase() + " (+" +
+							armor.protection + " DEF, " + armor.cost + " GOLD)",
+							"buy-armor", false, armor.name);
+					}
+				}
+				addAction("BACK TO STORE", "store", false);
+			} else if (state.screen === "status") {
+				addAction("CHANGE WEAPON", "weapon-select", false);
+				addAction("CHANGE ARMOR", "armor-select", false);
+				addAction("BACK TO TOWN", "town", false);
+			} else if (state.screen === "weapon-select") {
+				for (var ownedWeaponIndex = 0; ownedWeaponIndex < state.player.ownedWeapons.length; ownedWeaponIndex++) {
+					var ownedWeaponName = state.player.ownedWeapons[ownedWeaponIndex];
+					var ownedWeapon = getWeapon(state.player.profession, ownedWeaponName);
+					if (ownedWeapon && ownedWeaponName !== state.player.weapon) {
+						addAction("EQUIP " + ownedWeaponName.toUpperCase() +
+							" (" + ownedWeapon.damage + " DMG)", "equip-weapon", false, ownedWeaponName);
+					}
+				}
+				addAction("BACK TO STATUS", "status", false);
+			} else if (state.screen === "armor-select") {
+				for (var ownedArmorIndex = 0; ownedArmorIndex < state.player.ownedArmors.length; ownedArmorIndex++) {
+					var ownedArmorName = state.player.ownedArmors[ownedArmorIndex];
+					if (ownedArmorName !== state.player.armor) {
+						var ownedArmor = getArmor(ownedArmorName);
+						addAction("EQUIP " + ownedArmorName.toUpperCase() +
+							" (+" + ownedArmor.protection + " DEF)", "equip-armor", false, ownedArmorName);
+					}
+				}
+				addAction("BACK TO STATUS", "status", false);
 			} else if (state.screen === "boss-intro") {
 				if (state.bossIntroFrame < BOSS_REVEAL_FRAMES.length - 1) {
 					addAction("NEXT FRAME", "boss-reveal", false);
@@ -1098,6 +1350,7 @@
 
 		function renderCopy() {
 			clearNode(copy);
+			copy.className = state && state.screen === "status" ? "scrollable" : "";
 			if (!state || state.screen === "title") {
 				sceneTitle.textContent = "A city under a curse";
 				addParagraph(copy, "Darkhide lies hidden in the mountains near ancient Athens, cut off from the world.");
@@ -1141,7 +1394,8 @@
 				addParagraph(copy, "Near ancient Athens, Darkhide is sealed by a curse.");
 				addParagraph(copy, "Your mission: stop the King of Monsters. Dungeons cleared: " +
 					state.player.dungeonsCleared + "/" + DUNGEON_COUNT + ".");
-				addParagraph(copy, "Vessel: " + state.player.vessel + " | Weapon: " + state.player.weapon + ".");
+				addParagraph(copy, "Vessel: " + state.player.vessel + " | Weapon: " +
+					state.player.weapon + " | Armor: " + state.player.armor + ".");
 				addParagraph(copy, "Items: " + (state.player.inventory.length ?
 					state.player.inventory.join(", ") : "none") + ".");
 			} else if (state.screen === "guild") {
@@ -1149,8 +1403,57 @@
 				addParagraph(copy, "The guild's bounty sends you below the city to face what waits in the caves.");
 			} else if (state.screen === "store") {
 				sceneTitle.textContent = "The Store";
-				addParagraph(copy, "Items: " + (state.player.inventory.length ?
+				addParagraph(copy, "Buy potions, weapons, and armor. You can equip owned gear from Status.");
+			} else if (state.screen === "weapon-store") {
+				sceneTitle.textContent = "Weapons";
+				var weaponsForSale = WEAPONS[state.player.profession] || [];
+				for (var saleWeaponIndex = 0; saleWeaponIndex < weaponsForSale.length; saleWeaponIndex++) {
+					var saleWeapon = weaponsForSale[saleWeaponIndex];
+					if (state.player.ownedWeapons.indexOf(saleWeapon.name) === -1) {
+						addParagraph(copy, saleWeapon.name + " — " + saleWeapon.damage +
+							" damage, " + saleWeapon.cost + " gold.");
+					}
+				}
+			} else if (state.screen === "armor-store") {
+				sceneTitle.textContent = "Armor";
+				for (var saleArmorIndex = 0; saleArmorIndex < ARMORS.length; saleArmorIndex++) {
+					var saleArmor = ARMORS[saleArmorIndex];
+					if (saleArmor.cost > 0 && state.player.ownedArmors.indexOf(saleArmor.name) === -1) {
+						addParagraph(copy, saleArmor.name + " — +" + saleArmor.protection +
+							" damage protection, " + saleArmor.cost + " gold.");
+					}
+				}
+			} else if (state.screen === "status") {
+				sceneTitle.textContent = "Status & Equipment";
+				var equippedArmor = getArmor(state.player.armor);
+				addParagraph(copy, state.player.name + " the " + state.player.profession +
+					" | Level " + state.player.level + " | XP " +
+					state.player.xp + "/" + state.player.xpToNext);
+				addParagraph(copy, "HP " + state.player.hp + "/" + state.player.maxHp +
+					" | MP " + state.player.mp + "/" + state.player.maxMp +
+					" | Gold " + state.player.gold);
+				addParagraph(copy, "Strength " + state.player.strength +
+					" | Defence " + state.player.defence +
+					" | Magic " + state.player.magic +
+					" | Crit " + state.player.crit);
+				addParagraph(copy, "Weapon: " + state.player.weapon +
+					" (" + state.player.weaponDamage + " damage).");
+				addParagraph(copy, "Armor: " + state.player.armor +
+					" (+" + equippedArmor.protection + " damage protection).");
+				addParagraph(copy, "Owned weapons: " + state.player.ownedWeapons.join(", ") + ".");
+				addParagraph(copy, "Owned armor: " + state.player.ownedArmors.join(", ") + ".");
+				addParagraph(copy, "Inventory: " + (state.player.inventory.length ?
 					state.player.inventory.join(", ") : "none") + ".");
+				addParagraph(copy, "Skills: " + (state.player.skills.length ?
+					state.player.skills.join(", ") : "none") + ".");
+			} else if (state.screen === "weapon-select") {
+				sceneTitle.textContent = "Choose a Weapon";
+				addParagraph(copy, "Select a weapon you own. Current weapon: " +
+					state.player.weapon + ".");
+			} else if (state.screen === "armor-select") {
+				sceneTitle.textContent = "Choose Armor";
+				addParagraph(copy, "Select armor you own. Current armor: " +
+					state.player.armor + ".");
 			} else if (state.screen === "boss-intro") {
 				var frame = BOSS_REVEAL_FRAMES[state.bossIntroFrame];
 				sceneTitle.textContent = frame.title;
@@ -1224,6 +1527,24 @@
 				visitTown();
 			} else if (action === "store") {
 				visitStore();
+			} else if (action === "weapon-store") {
+				visitWeaponStore();
+			} else if (action === "armor-store") {
+				visitArmorStore();
+			} else if (action === "status") {
+				visitStatus();
+			} else if (action === "weapon-select") {
+				setScreen("weapon-select", []);
+			} else if (action === "armor-select") {
+				setScreen("armor-select", []);
+			} else if (action === "equip-weapon") {
+				equipWeapon(value);
+			} else if (action === "equip-armor") {
+				equipArmor(value);
+			} else if (action === "buy-weapon") {
+				buyWeapon(value);
+			} else if (action === "buy-armor") {
+				buyArmor(value);
 			} else if (action === "buy-potion") {
 				buyItem("Healing Potion", 20);
 			} else if (action === "buy-flask") {

@@ -20,6 +20,9 @@ boss fight, and the first vessel swap. Bosses leave lore scrolls to read
 
 Combat includes misses and enemy-specific damage ranges and accuracy. Weapons
 have fixed damage and are bought with gold in town; they do not level up.
+The Status menu shows the character's stats and lets players switch owned
+weapons and armor. Armor can be bought in town and reduces incoming damage;
+its equipment model can be extended with cosmetic customization later.
 
 Chapters 2–10, the RPi5/ESP32-S3 sync system, and mobile (Android/iOS)
 polish are still in progress.
@@ -46,6 +49,8 @@ darkhide-rpg/
 ├── scripts/
 │   ├── GameState.gd
 │   ├── Main.gd
+│   ├── Weapons.gd
+│   ├── Armors.gd
 │   ├── Monsters.gd
 │   └── SaveManager.gd
 ├── docs/
@@ -96,8 +101,8 @@ store saves separately; they are not automatically shared between devices.
 
 ## Design philosophy
 
-- Tight, minimal loops — no feature bloat. Town is intentionally just a
-  Guild (bounties, skills) and a Store (consumables and weapons bought with gold).
+- Tight, minimal loops — no feature bloat. Town focuses on the Guild
+  (bounties, skills), Store (consumables, weapons, armor), and Status menu.
 - Linear, one-way structure — no backtracking.
 - Weapons persist across vessels and have fixed damage; purchase stronger
   weapons rather than leveling them. Other stats reset with each new vessel,

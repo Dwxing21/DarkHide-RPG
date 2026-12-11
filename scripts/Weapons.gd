@@ -22,3 +22,10 @@ const CATALOG := {
 
 static func get_for_profession(profession: String) -> Array:
 	return CATALOG.get(profession, []).duplicate(true)
+
+
+static func get_by_name(profession: String, weapon_name: String) -> Dictionary:
+	for weapon in CATALOG.get(profession, []):
+		if weapon["name"] == weapon_name:
+			return weapon.duplicate(true)
+	return {}
