@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<meta name="color-scheme" content="light">
+	<meta name="color-scheme" content="light dark">
 	<meta name="theme-color" content="#ffffff">
 	<title>DARKHIDE</title>
 	<style>
@@ -12,13 +12,30 @@
 		}
 
 		html {
-			background: #fff;
-			color: #000;
+			color-scheme: light;
+			--page-background: #fff;
+			--text-color: #000;
+			--rule-color: #000;
+			--button-background: #fff;
+			--button-border: #000;
+			--muted-color: #666;
+			background: var(--page-background);
+			color: var(--text-color);
 			font-family: Georgia, "Times New Roman", serif;
 			font-size: 19px;
 			line-height: 1.5;
 			height: 100%;
 			overflow: hidden;
+		}
+
+		html[data-theme="dark"] {
+			color-scheme: dark;
+			--page-background: #111;
+			--text-color: #eee;
+			--rule-color: #bbb;
+			--button-background: #1c1c1c;
+			--button-border: #bbb;
+			--muted-color: #aaa;
 		}
 
 		body {
@@ -44,22 +61,39 @@
 			text-align: center;
 		}
 
+		.header-row {
+			align-items: center;
+			display: grid;
+			grid-template-columns: 1fr auto 1fr;
+		}
+
 		h1 {
+			grid-column: 2;
 			font-size: 29px;
 			letter-spacing: 0.14em;
 			line-height: 1.2;
 			margin: 0;
 		}
 
+		#theme-toggle {
+			grid-column: 3;
+			justify-self: end;
+			font-size: 13px;
+			margin: 0;
+			min-height: 36px;
+			padding: 4px 6px;
+			width: auto;
+		}
+
 		header hr {
 			border: 0;
-			border-top: 2px solid #000;
+			border-top: 2px solid var(--rule-color);
 			margin: 6px auto 0;
 			width: 62%;
 		}
 
 		#status {
-			border-bottom: 1px solid #000;
+			border-bottom: 1px solid var(--rule-color);
 			font-family: Arial, sans-serif;
 			font-size: 15px;
 			font-weight: bold;
@@ -100,7 +134,7 @@
 		}
 
 		#copy .ascii-frame {
-			border: 1px solid #000;
+			border: 1px solid var(--rule-color);
 			font-family: "Courier New", monospace;
 			font-size: 12px;
 			line-height: 1;
@@ -114,7 +148,7 @@
 		}
 
 		#log {
-			border-top: 1px solid #000;
+			border-top: 1px solid var(--rule-color);
 			flex: 1 1 auto;
 			margin-top: 8px;
 			min-height: 0;
@@ -135,10 +169,10 @@
 		button {
 			-webkit-appearance: none;
 			appearance: none;
-			background: #fff;
-			border: 2px solid #000;
+			background: var(--button-background);
+			border: 2px solid var(--button-border);
 			border-radius: 0;
-			color: #000;
+			color: var(--text-color);
 			display: block;
 			font-family: Arial, sans-serif;
 			font-size: 18px;
@@ -167,17 +201,29 @@
 		}
 
 		button:focus {
-			outline: 4px solid #000;
+			outline: 4px solid var(--rule-color);
 			outline-offset: 2px;
 		}
 
 		button:disabled {
 			border-style: dashed;
-			color: #666;
+			color: var(--muted-color);
+		}
+
+		#admin-command {
+			appearance: none;
+			background: var(--button-background);
+			border: 2px solid var(--button-border);
+			border-radius: 0;
+			color: var(--text-color);
+			font: bold 16px Arial, sans-serif;
+			min-height: 48px;
+			padding: 8px;
+			width: 100%;
 		}
 
 		#notice {
-			border-top: 1px solid #000;
+			border-top: 1px solid var(--rule-color);
 			font-family: Arial, sans-serif;
 			font-size: 14px;
 			flex: 0 0 auto;
@@ -194,6 +240,7 @@
 
 		#save-button[hidden],
 		#save-exit-button[hidden],
+		#admin-command[hidden],
 		#status[hidden] {
 			display: none;
 		}
@@ -275,7 +322,10 @@
 <body>
 	<main>
 		<header>
-			<h1>DARKHIDE</h1>
+			<div class="header-row">
+				<h1>DARKHIDE</h1>
+				<button id="theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false">Dark</button>
+			</div>
 			<hr>
 		</header>
 
@@ -286,6 +336,8 @@
 			<div id="log"></div>
 		</section>
 		<div id="actions"></div>
+		<input id="admin-command" type="text" maxlength="80"
+			placeholder="Enter an admin command" aria-label="Admin command" hidden>
 		<button id="save-button" type="button" hidden>Save game</button>
 		<button id="save-exit-button" type="button" hidden>Save &amp; Exit to Title</button>
 		<p id="notice" role="status" hidden></p>
@@ -455,6 +507,17 @@
 		var notice = document.getElementById("notice");
 		var saveButton = document.getElementById("save-button");
 		var saveExitButton = document.getElementById("save-exit-button");
+		var adminCommand = document.getElementById("admin-command");
+		var themeToggle = document.getElementById("theme-toggle");
+
+		themeToggle.addEventListener("click", function () {
+			var darkTheme = document.documentElement.getAttribute("data-theme") !== "dark";
+			document.documentElement.setAttribute("data-theme", darkTheme ? "dark" : "light");
+			themeToggle.textContent = darkTheme ? "Light" : "Dark";
+			themeToggle.setAttribute("aria-label", darkTheme ? "Switch to light theme" : "Switch to dark theme");
+			themeToggle.setAttribute("aria-pressed", darkTheme ? "true" : "false");
+			document.querySelector('meta[name="theme-color"]').setAttribute("content", darkTheme ? "#111111" : "#ffffff");
+		});
 
 		function newPlayer(profession) {
 			var player = {
@@ -741,7 +804,7 @@
 		}
 
 		function validSave(saved) {
-			var screens = ["town", "guild", "store", "combat", "boss-intro", "boss-scroll", "results",
+			var screens = ["town", "guild", "store", "combat", "boss-intro", "boss-scroll", "results", "admin-console",
 				"status", "weapon-select", "armor-select", "weapon-store", "armor-store"];
 			var professions = ["Warrior", "Archer", "Sorcerer"];
 			var player;
@@ -1381,17 +1444,112 @@
 			render();
 		}
 
+		function visitAdminConsole() {
+			if (!state || state.screen !== "town") {
+				return;
+			}
+			adminCommand.value = "";
+			setScreen("admin-console", [
+				"Enter a command, or choose Help to see available commands."
+			]);
+			adminCommand.focus();
+		}
+
+		function showAdminHelp() {
+			state.log = [
+				"Admin commands:",
+				"help — list available commands",
+				"heal — restore HP and MP to full",
+				"gold <amount> — add 1 to 1,000,000 gold",
+				"level <target> — raise your level (1–100; cannot lower it)",
+				"unlock — open the current chapter's boss-only dungeon"
+			];
+			render();
+		}
+
+		function runAdminCommand() {
+			if (!state || state.screen !== "admin-console") {
+				return;
+			}
+			var input = adminCommand.value.trim();
+			adminCommand.value = "";
+			if (!input) {
+				return;
+			}
+			var parts = input.split(/\s+/);
+			var command = parts[0].toLowerCase();
+			var argument = parts.length > 1 ? parts[1] : "";
+			var extraArguments = parts.length > 2;
+			var player = state.player;
+
+			if (command === "help") {
+				if (parts.length === 1) {
+					showAdminHelp();
+				} else {
+					addLog("Usage: help");
+				}
+			} else if (command === "heal") {
+				if (parts.length !== 1) {
+					addLog("Usage: heal");
+				} else {
+					player.hp = player.maxHp;
+					player.mp = player.maxMp;
+					addLog("Restored HP and MP to full.");
+				}
+			} else if (command === "gold") {
+				var amount = Number(argument);
+				if (extraArguments || !/^\d+$/.test(argument) ||
+					!validInteger(amount, 1, 1000000)) {
+					addLog("Usage: gold <amount> (1–1,000,000)");
+				} else if (player.gold > 1000000000 - amount) {
+					addLog("Gold amount is outside the permitted range.");
+				} else {
+					player.gold += amount;
+					addLog("Added " + amount + " gold. Current gold: " + player.gold + ".");
+				}
+			} else if (command === "level") {
+				var targetLevel = Number(argument);
+				if (extraArguments || !/^\d+$/.test(argument) ||
+					!validInteger(targetLevel, 1, 100)) {
+					addLog("Usage: level <target> (1–100; cannot lower it)");
+				} else if (targetLevel < player.level) {
+					addLog("Target level must be at least your current level and no higher than 100.");
+				} else {
+					while (player.level < targetLevel) {
+						addXp(player.xpToNext - player.xp);
+					}
+					addLog("Player level is now " + player.level + ".");
+				}
+			} else if (command === "unlock") {
+				if (parts.length !== 1) {
+					addLog("Usage: unlock");
+				} else if (player.dungeonsCleared >= waveDungeonCount(player.chapter)) {
+					addLog("The current chapter's boss-only dungeon is already unlocked.");
+				} else {
+					player.dungeonsCleared = waveDungeonCount(player.chapter);
+					player.wave = 0;
+					addLog("Unlocked Chapter " + player.chapter + "'s boss-only dungeon (" +
+						player.dungeonsCleared + "/" + chapterDungeonCount(player.chapter) + ").");
+				}
+			} else {
+				addLog("Unknown command: " + command + ". Type help to list commands.");
+			}
+			render();
+		}
+
 		function renderStatus() {
 			if (!state || ["title", "creation", "prologue"].indexOf(state.screen) !== -1) {
 				status.hidden = true;
 				saveButton.hidden = true;
 				saveExitButton.hidden = true;
+				adminCommand.hidden = true;
 				return;
 			}
 
 			status.hidden = false;
 			saveButton.hidden = state.screen === "gameover";
 			saveExitButton.hidden = state.screen === "gameover";
+			adminCommand.hidden = state.screen !== "admin-console";
 			var player = state.player;
 			status.textContent = player.profession.toUpperCase() + "  |  LV " + player.level +
 				"\nHP " + player.hp + "/" + player.maxHp +
@@ -1421,7 +1579,8 @@
 				return;
 			}
 			actions.className = ["combat", "creation", "town", "store", "weapon-store",
-				"armor-store", "status", "weapon-select", "armor-select", "boss-intro", "boss-scroll"].indexOf(state.screen) !== -1 ?
+				"armor-store", "status", "weapon-select", "armor-select", "boss-intro", "boss-scroll",
+				"admin-console"].indexOf(state.screen) !== -1 ?
 				"compact" : "";
 
 			if (state.screen === "title") {
@@ -1453,6 +1612,11 @@
 				}
 				addAction("VISIT THE STORE", "store", false);
 				addAction("STATUS / EQUIPMENT", "status", false);
+				addAction("ADMIN CONSOLE (F5)", "admin-console", false);
+			} else if (state.screen === "admin-console") {
+				addAction("RUN COMMAND", "admin-run", false);
+				addAction("HELP", "admin-help", false);
+				addAction("BACK TO TOWN", "town", false);
 			} else if (state.screen === "guild") {
 				addAction("BACK TO TOWN", "town", false);
 			} else if (state.screen === "store") {
@@ -1582,6 +1746,9 @@
 			} else if (state.screen === "creation") {
 				sceneTitle.textContent = "Choose your path";
 				addParagraph(copy, "Select a profession to begin.");
+			} else if (state.screen === "admin-console") {
+				sceneTitle.textContent = "Town Admin Console";
+				addParagraph(copy, "Use Help to list commands. These debug changes affect this save.");
 			} else if (state.screen === "town") {
 				sceneTitle.textContent = "Darkhide";
 				addParagraph(copy, "Near ancient Athens, Darkhide is sealed by a curse.");
@@ -1729,6 +1896,12 @@
 				render();
 			} else if (action === "guild") {
 				visitGuild();
+			} else if (action === "admin-console") {
+				visitAdminConsole();
+			} else if (action === "admin-run") {
+				runAdminCommand();
+			} else if (action === "admin-help") {
+				showAdminHelp();
 			} else if (action === "town") {
 				visitTown();
 			} else if (action === "store") {
@@ -1793,6 +1966,21 @@
 				return;
 			}
 			handleAction(target.getAttribute("data-action"), target.getAttribute("data-value"));
+		});
+
+		adminCommand.addEventListener("keydown", function (event) {
+			if (event.key === "Enter") {
+				event.preventDefault();
+				runAdminCommand();
+			}
+		});
+
+		document.addEventListener("keydown", function (event) {
+			if ((event.key === "F5" || event.keyCode === 116) &&
+				state && state.screen === "town") {
+				event.preventDefault();
+				visitAdminConsole();
+			}
 		});
 
 		saveButton.addEventListener("click", saveGame);
