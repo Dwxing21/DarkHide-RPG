@@ -3,12 +3,11 @@
 This is a small, text-only browser edition for e-ink displays. It offers
 switchable light and dark monochrome themes, large touch targets, a fixed
 viewport with no page scrolling, and no image assets or timed animation.
-Combat keeps only the latest three log lines visible. Chapter 1 has six
-regular 10-wave dungeons and a separate boss-only seventh dungeon. Chapter 2
-has seven Organic Mass dungeons with 10 waves each, followed by Pantina in the
-boss-only eighth dungeon. Both bosses' lore appears on readable post-battle
-scrolls. Chapter 1's optional boss reveal uses four tap-advanced ASCII frames
-rather than timed animation, avoiding continuous e-ink refreshes.
+Combat keeps only the latest three log lines visible. The game includes
+wave-based dungeons, separate boss encounters, and readable post-battle lore
+scrolls. Story details are left to the game itself. The optional boss reveal
+uses four tap-advanced ASCII frames rather than timed animation, avoiding
+continuous e-ink refreshes.
 
 The town and store include status/equipment menus, purchasable weapons and
 armor, and armor-based damage reduction. **Save & Exit to Title** saves before

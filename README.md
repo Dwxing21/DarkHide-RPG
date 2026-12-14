@@ -12,14 +12,10 @@ same consciousness — the same you — persists underneath.
 
 ## Status
 
-Early prototype. Chapters 1 and 2 are playable: main menu, prologue,
-character creation (Warrior / Archer / Sorcerer), the town (Guild + Store),
-and chapter progression. Chapter 1 has six regular 10-wave dungeons followed
-by a boss-only seventh dungeon. Chapter 2 has seven regular 10-wave dungeons
-centered on Organic Mass enemies, followed by a boss-only eighth dungeon.
-Chapter 1's boss lore is in `docs/Chapter one boss lore.txt`; Chapter 2's
-boss is Pantina, the all-seeing god, whose lore is in `docs/Chapter 2.txt`.
-Both scrolls display the supplied lore after their bosses are defeated.
+Early prototype. Chapters 1 and 2 are playable, including the main menu,
+prologue, character creation (Warrior / Archer / Sorcerer), town and shop,
+turn-based combat, chapter progression, boss encounters, and vessel upgrades.
+Story details are kept in-game rather than summarized here.
 
 Combat includes misses and enemy-specific damage ranges and accuracy. Weapons
 have fixed damage and are bought with gold in town; they do not level up.
@@ -59,9 +55,6 @@ darkhide-rpg/
 │   ├── Armors.gd
 │   ├── Monsters.gd
 │   └── SaveManager.gd
-├── docs/
-│   ├── Chapters.txt                 # Original prologue and Chapter 1 story
-│   └── Game Info.txt                # Original gameplay notes and stats
 ├── kindle/
 │   ├── index.html                   # Minimal e-ink browser edition
 │   └── README.md                    # Kindle browser setup and limitations
@@ -115,6 +108,5 @@ store saves separately; they are not automatically shared between devices.
   weapons rather than leveling them. Other stats reset with each new vessel,
   and each vessel is a strict upgrade over the last.
 
-See `docs/Chapters.txt` and `docs/Chapter 2.txt` for the story, and
-`docs/Game Info.txt` for the original mechanics notes. The boss-specific lore
-source files are in `docs/`.
+Narrative details and original design notes are intentionally omitted from
+this public README.
